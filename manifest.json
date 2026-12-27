@@ -1,0 +1,10 @@
+{
+  "name": "Blackwater Mercs — Contract Ops",
+  "short_name": "Blackwater Mercs",
+  "description": "Top-down tactical pause-and-plan breach game in sunlit desert compounds.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a111a",
+  "theme_color": "#0a111a"
+}
