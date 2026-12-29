@@ -77,6 +77,9 @@
         <button class="tool-btn" data-tool="medkit" id="tool-medkit" title="Use Medkit +45 HP (M)">
           <span class="tool-ic">✚</span><span class="tool-tx">HEAL</span>
         </button>
+        <button class="tool-btn" data-tool="pin" id="tool-pin" title="Place Tactical Pin (P or Right-Click / Long-Press)">
+          <span class="tool-ic">📍</span><span class="tool-tx">PIN</span>
+        </button>
         <div class="tool-sep"></div>
         <button class="tool-btn tool-sync" data-tool="sync1" id="tool-sync1" title="Place Go-Code 1 Hold Badge">
           <span class="sync-badge sync-blue">1</span><span class="tool-tx">SYNC</span>
@@ -94,6 +97,38 @@
         <button class="tool-btn tool-action" id="btn-clearpath" title="Clear Selected Operator Path">
           <span class="tool-ic">✕</span><span class="tool-tx">CLEAR</span>
         </button>
+      </div>
+
+      <!-- Screen-Space Tactical Camera Controls (Unrotated) -->
+      <div id="cam-controls" class="cam-controls" aria-label="Camera Controls">
+        <button id="cam-compass" class="cam-btn cam-compass" title="Compass North · Tap to Reset Rotation">
+          <svg id="compass-needle" class="compass-svg" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="11.5" fill="none" stroke="#355173" stroke-width="1.4"/>
+            <polygon points="14,4 17,14 14,12 11,14" fill="#ff4d4d"/>
+            <polygon points="14,24 17,14 14,16 11,14" fill="#9cb4cf"/>
+            <text x="14" y="10.5" text-anchor="middle" fill="#fff" font-size="5.5" font-weight="900">N</text>
+          </svg>
+        </button>
+        <button id="cam-zoom-in" class="cam-btn" title="Zoom In (+)">+</button>
+        <button id="cam-zoom-out" class="cam-btn" title="Zoom Out (−)">−</button>
+        <button id="cam-reset" class="cam-btn" title="Recenter &amp; Fit Map (0)">⛶</button>
+        <button id="cam-follow" class="cam-btn" title="Follow Selected Operator">◎</button>
+      </div>
+
+      <!-- Tactical Pin Picker Popover -->
+      <div id="pin-picker" class="pin-picker hidden" role="dialog" aria-label="Place Tactical Pin">
+        <div class="pin-picker-header">
+          <span>PLACE PIN</span>
+          <button id="pin-picker-close" class="pin-x-btn" title="Close">✕</button>
+        </div>
+        <div class="pin-picker-grid">
+          <button class="pin-opt pin-enemy" data-pintype="enemy"><span>⚠</span>ENEMY</button>
+          <button class="pin-opt pin-rally" data-pintype="rally"><span>⚑</span>RALLY</button>
+          <button class="pin-opt pin-danger" data-pintype="danger"><span>!</span>DANGER</button>
+          <button class="pin-opt pin-breach" data-pintype="breach"><span>💥</span>BREACH</button>
+          <button class="pin-opt pin-waypoint" data-pintype="waypoint"><span>◆</span>POINT</button>
+          <button id="btn-clear-pins" class="pin-opt pin-clear"><span>✕</span>CLR ALL</button>
+        </div>
       </div>
 
       <!-- Live Go-Code Trigger Buttons -->

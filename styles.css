@@ -786,3 +786,117 @@ html, body {
   .briefing-footer { flex-direction: column; align-items: stretch; }
   .deploy-btn { text-align: center; }
 }
+
+
+/* SCREEN-SPACE TACTICAL CAMERA CLUSTER */
+.cam-controls {
+  position: absolute;
+  top: 40px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 15;
+}
+
+.cam-btn {
+  width: 34px;
+  height: 34px;
+  background: rgba(10, 17, 26, 0.92);
+  border: 1px solid #2b4464;
+  border-radius: 6px;
+  color: #e6effa;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+
+.cam-btn:hover { background: #172a42; border-color: #4f78ab; }
+.cam-btn:active { transform: scale(0.94); }
+.cam-btn.active { background: #1a3b63; border-color: var(--blue); color: #fff; box-shadow: 0 0 0 1px rgba(37,137,255,0.4); }
+.cam-compass { padding: 2px; }
+.compass-svg { width: 28px; height: 28px; display: block; transition: transform 0.06s linear; }
+
+/* TACTICAL PIN PICKER POPOVER */
+.pin-picker {
+  position: absolute;
+  z-index: 25;
+  background: rgba(10, 17, 26, 0.96);
+  border: 1.5px solid var(--gold);
+  border-radius: 8px;
+  padding: 6px 7px;
+  width: 214px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -108%);
+}
+
+.pin-picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #ffd37a;
+  margin-bottom: 5px;
+  padding: 0 2px;
+}
+
+.pin-x-btn {
+  background: none;
+  border: none;
+  color: #8ea4be;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0 3px;
+}
+
+.pin-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.pin-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 3px;
+  background: #132134;
+  border: 1px solid #28405e;
+  border-radius: 5px;
+  color: #eaf0f8;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+.pin-opt span { font-size: 13px; line-height: 1; }
+.pin-opt:hover { background: #1c314d; }
+.pin-enemy { border-color: #ff4242; color: #ff8585; }
+.pin-rally { border-color: #2589ff; color: #75baff; }
+.pin-danger { border-color: #ffd43b; color: #ffe580; }
+.pin-breach { border-color: #f28c28; color: #ffb366; }
+.pin-waypoint { border-color: #d8e4f2; color: #f1f5fb; }
+.pin-clear { border-color: #526780; color: #9cb4cf; }
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .cam-controls { top: 28px; left: 7px; gap: 3px; }
+  .cam-btn { width: 28px; height: 28px; font-size: 14px; }
+  .compass-svg { width: 22px; height: 22px; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .cam-controls { top: 44px; left: 7px; gap: 4px; }
+  .cam-btn { width: 32px; height: 32px; font-size: 15px; }
+}

@@ -192,7 +192,7 @@
     }
 
     ensureMissionCache(mission, dpr) {
-      const qDpr = Math.min(Math.max(dpr || 1, 1), 2);
+      const qDpr = Math.min(Math.max(dpr || 2, 2.25), 2.5);
       if (this.cachedMissionId === mission.id && this.cachedDpr === qDpr && this.groundCanvas && this.wallCanvas) {
         return;
       }

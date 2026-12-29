@@ -11,6 +11,16 @@
   const FOG_COLS = Math.ceil(WORLD_W / FOG_CELL);
   const FOG_ROWS = Math.ceil(WORLD_H / FOG_CELL);
   const STORAGE_KEY = "bm_progress_v2";
+  const DEFAULT_ZOOM = 1.08;
+  const MIN_ZOOM = 0.6;
+  const MAX_ZOOM = 3.0;
+  const PIN_TYPES = {
+    enemy:    { color: "#ff4242", label: "ENEMY",  icon: "⚠" },
+    rally:    { color: "#2589ff", label: "RALLY",  icon: "⚑" },
+    danger:   { color: "#ffd43b", label: "DANGER", icon: "!" },
+    breach:   { color: "#f28c28", label: "BREACH", icon: "💥" },
+    waypoint: { color: "#f1f5fb", label: "POINT",  icon: "◆" }
+  };
 
   // --- SVG Artwork for Expanded Armory Cards ---
   const GEAR_SVGS = {
@@ -284,7 +294,22 @@
       this.hitstopTimer = 0;
       this.bombBeepAccum = 0;
 
-      this.view = { scale: 1, ox: 0, oy: 0, cssW: 1200, cssH: 680 };
+      this.view = { fitScale: 1, scale: 1, cx: 600, cy: 340, ox: 0, oy: 0, cssW: 1200, cssH: 680, dpr: 1 };
+      this.cam = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: DEFAULT_ZOOM, angle: 0 };
+      this.camTarget = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: DEFAULT_ZOOM, angle: 0 };
+      this.followSelected = false;
+      this.keysHeld = new Set();
+      this.activePointers = new Map();
+      this.prevGesture = null;
+      this.wasMultiTouch = false;
+      this.panningPointerId = null;
+      this.panStart = null;
+      this.panMoved = false;
+      this.longPressTimer = null;
+      this.longPressOrigin = null;
+      this.lastTapInfo = null;
+      this.missionPins = {};
+      this.pendingPinWorld = null;
       this.drawingOpId = null;
       this.pathHistory = []; // undo stack: { opId, prevPath }
       this.callouts = [];
@@ -425,6 +450,46 @@
         }
       });
 
+      // Camera HUD Controls
+      byId("cam-zoom-in").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.camTarget.zoom = clamp(this.camTarget.zoom * 1.32, MIN_ZOOM, MAX_ZOOM);
+      });
+      byId("cam-zoom-out").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.camTarget.zoom = clamp(this.camTarget.zoom / 1.32, MIN_ZOOM, MAX_ZOOM);
+      });
+      byId("cam-compass").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.camTarget.angle = 0;
+      });
+      byId("cam-reset").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.resetCamera();
+      });
+      byId("cam-follow").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.followSelected = !this.followSelected;
+        byId("cam-follow").classList.toggle("active", this.followSelected);
+      });
+
+      // Pin Picker Controls
+      byId("pin-picker-close").addEventListener("click", () => this.closePinPicker());
+      document.querySelectorAll(".pin-opt[data-pintype]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.SoundFX.unlock(); window.SoundFX.uiClick();
+          if (this.pendingPinWorld) {
+            this.addPin(btn.dataset.pintype, this.pendingPinWorld.x, this.pendingPinWorld.y);
+          }
+          this.closePinPicker();
+        });
+      });
+      byId("btn-clear-pins").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.clearMissionPins();
+        this.closePinPicker();
+      });
+
       byId("btn-exec-1").addEventListener("click", () => this.executeGoCode(1));
       byId("btn-exec-2").addEventListener("click", () => this.executeGoCode(2));
 
@@ -452,23 +517,34 @@
           if (e.key === "Escape") this.closeBriefing();
           return;
         }
+        const k = e.key.toLowerCase();
+        if (["w","a","s","d","q","e","arrowup","arrowdown","arrowleft","arrowright"].includes(k)) {
+          this.keysHeld.add(k);
+        }
         if (e.code === "Space") { e.preventDefault(); this.togglePlay(); }
+        else if (e.key === "Escape") { this.closePinPicker(); this.activeTool = null; this._updateToolButtons(); }
         else if (e.key === "1") this.executeGoCode(1);
         else if (e.key === "2") this.executeGoCode(2);
-        else if (e.key === "r" || e.key === "R") this.loadMission(this.missionIdx, false);
-        else if (e.key === "v" || e.key === "V") { this.fogEnabled = !this.fogEnabled; byId("btn-fog").classList.toggle("active", this.fogEnabled); }
-        else if (e.key === "f" || e.key === "F") { this.activeTool = this.activeTool === "flash" ? null : "flash"; this._updateToolButtons(); }
-        else if (e.key === "c" || e.key === "C") { this.activeTool = this.activeTool === "c4" ? null : "c4"; this._updateToolButtons(); }
-        else if (e.key === "s" || e.key === "S") { this.activeTool = this.activeTool === "smoke" ? null : "smoke"; this._updateToolButtons(); }
-        else if (e.key === "g" || e.key === "G") { this.activeTool = this.activeTool === "frag" ? null : "frag"; this._updateToolButtons(); }
-        else if (e.key === "m" || e.key === "M") this._useMedkitOnSelected();
-        else if (e.key === "z" || e.key === "Z") this.undoLastPath();
-        else if (e.key === "a" || e.key === "A") this.applyAutoPlan();
+        else if (e.key === "0") this.resetCamera();
+        else if (e.key === "+" || e.key === "=") this.camTarget.zoom = clamp(this.camTarget.zoom * 1.25, MIN_ZOOM, MAX_ZOOM);
+        else if (e.key === "-" || e.key === "_") this.camTarget.zoom = clamp(this.camTarget.zoom / 1.25, MIN_ZOOM, MAX_ZOOM);
+        else if (k === "p") { this.activeTool = this.activeTool === "pin" ? null : "pin"; this._updateToolButtons(); }
+        else if (k === "r") this.loadMission(this.missionIdx, false);
+        else if (k === "v") { this.fogEnabled = !this.fogEnabled; byId("btn-fog").classList.toggle("active", this.fogEnabled); }
+        else if (k === "f") { this.activeTool = this.activeTool === "flash" ? null : "flash"; this._updateToolButtons(); }
+        else if (k === "c") { this.activeTool = this.activeTool === "c4" ? null : "c4"; this._updateToolButtons(); }
+        else if (k === "g") { this.activeTool = this.activeTool === "frag" ? null : "frag"; this._updateToolButtons(); }
+        else if (k === "m") this._useMedkitOnSelected();
+        else if (k === "z") this.undoLastPath();
         else if (e.key === "Tab") {
           e.preventDefault();
           const ids = window.OPERATOR_TEMPLATES.map((t) => t.id);
           this.selectOperator(ids[(ids.indexOf(this.selectedOpId) + 1) % ids.length]);
         }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        this.keysHeld.delete(e.key.toLowerCase());
       });
 
       window.addEventListener("resize", () => this._resizeCanvas());
@@ -489,28 +565,200 @@
       const padTop = cssH < 360 ? 22 : 30;
       const padBot = cssH < 360 ? 32 : 44;
       const availH = Math.max(120, cssH - padTop - padBot);
-      const scale = Math.min(cssW / WORLD_W, availH / WORLD_H);
-      const ox = (cssW - WORLD_W * scale) / 2;
-      const oy = padTop + (availH - WORLD_H * scale) / 2;
-      this.view = { scale, ox, oy, cssW, cssH, dpr };
+      const fitScale = Math.min(cssW / WORLD_W, availH / WORLD_H);
+      const cx = cssW / 2;
+      const cy = padTop + availH / 2;
+      this.view = { fitScale, scale: fitScale * this.cam.zoom, cx, cy, ox: cx - (WORLD_W * fitScale) / 2, oy: cy - (WORLD_H * fitScale) / 2, cssW, cssH, dpr };
+    }
+
+    resetCamera() {
+      this.camTarget.x = WORLD_W / 2;
+      this.camTarget.y = WORLD_H / 2;
+      this.camTarget.zoom = DEFAULT_ZOOM;
+      this.camTarget.angle = 0;
+      this.followSelected = false;
+      const fb = document.getElementById("cam-follow");
+      if (fb) fb.classList.remove("active");
+    }
+
+    setCamera(opts = {}) {
+      if (opts.x != null) { this.camTarget.x = clamp(opts.x, 80, WORLD_W - 80); if (opts.immediate) this.cam.x = this.camTarget.x; }
+      if (opts.y != null) { this.camTarget.y = clamp(opts.y, 60, WORLD_H - 60); if (opts.immediate) this.cam.y = this.camTarget.y; }
+      if (opts.zoom != null) { this.camTarget.zoom = clamp(opts.zoom, MIN_ZOOM, MAX_ZOOM); if (opts.immediate) this.cam.zoom = this.camTarget.zoom; }
+      if (opts.angle != null) { this.camTarget.angle = opts.angle; if (opts.immediate) this.cam.angle = this.camTarget.angle; }
+    }
+
+    worldToScreen(wx, wy) {
+      const S = this.view.fitScale * this.cam.zoom;
+      const dx = (wx - this.cam.x) * S;
+      const dy = (wy - this.cam.y) * S;
+      const c = Math.cos(this.cam.angle), s = Math.sin(this.cam.angle);
+      return { x: this.view.cx + dx * c - dy * s, y: this.view.cy + dx * s + dy * c };
+    }
+
+    screenToWorldRaw(sx, sy) {
+      const dx = sx - this.view.cx;
+      const dy = sy - this.view.cy;
+      const S = Math.max(0.01, this.view.fitScale * this.cam.zoom);
+      const c = Math.cos(-this.cam.angle), s = Math.sin(-this.cam.angle);
+      const rx = dx * c - dy * s;
+      const ry = dx * s + dy * c;
+      return { x: this.cam.x + rx / S, y: this.cam.y + ry / S };
     }
 
     screenToWorld(clientX, clientY) {
       const rect = this.canvas.getBoundingClientRect();
-      return {
-        x: clamp((clientX - rect.left - this.view.ox) / this.view.scale, 18, WORLD_W - 18),
-        y: clamp((clientY - rect.top - this.view.oy) / this.view.scale, 18, WORLD_H - 18)
-      };
+      const raw = this.screenToWorldRaw(clientX - rect.left, clientY - rect.top);
+      return { x: clamp(raw.x, 18, WORLD_W - 18), y: clamp(raw.y, 18, WORLD_H - 18) };
+    }
+
+    _zoomTowardScreen(factor, sx, sy) {
+      const before = this.screenToWorldRaw(sx, sy);
+      const nextZoom = clamp(this.camTarget.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+      const actualFactor = nextZoom / Math.max(0.01, this.camTarget.zoom);
+      this.camTarget.zoom = nextZoom;
+      // Keep the world point under cursor/pinch anchored
+      this.camTarget.x = clamp(before.x + (this.camTarget.x - before.x) / actualFactor, 80, WORLD_W - 80);
+      this.camTarget.y = clamp(before.y + (this.camTarget.y - before.y) / actualFactor, 60, WORLD_H - 60);
+    }
+
+    _panByScreenDelta(dx, dy) {
+      const S = Math.max(0.01, this.view.fitScale * this.cam.zoom);
+      const c = Math.cos(-this.cam.angle), s = Math.sin(-this.cam.angle);
+      const wx = (dx * c - dy * s) / S;
+      const wy = (dx * s + dy * c) / S;
+      this.camTarget.x = clamp(this.camTarget.x - wx, 80, WORLD_W - 80);
+      this.camTarget.y = clamp(this.camTarget.y - wy, 60, WORLD_H - 60);
+      this.followSelected = false;
+      const fb = document.getElementById("cam-follow");
+      if (fb) fb.classList.remove("active");
+    }
+
+    // --- Tactical Pins ---
+    getPins() {
+      if (!this.missionPins[this.missionIdx]) this.missionPins[this.missionIdx] = [];
+      return this.missionPins[this.missionIdx];
+    }
+
+    addPin(type, wx, wy) {
+      const pins = this.getPins();
+      const num = pins.length + 1;
+      const info = PIN_TYPES[type] || PIN_TYPES.waypoint;
+      pins.push({ id: "pin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), type, x: wx, y: wy, num, createdAt: performance.now() });
+      this.spawnCallout(wx, wy - 22, info.label + " #" + num, info.color);
+    }
+
+    removePinAtScreen(sx, sy) {
+      const pins = this.getPins();
+      for (let i = pins.length - 1; i >= 0; i--) {
+        const sp = this.worldToScreen(pins[i].x, pins[i].y);
+        if (dist(sx, sy, sp.x, sp.y) <= 24) {
+          const rm = pins.splice(i, 1)[0];
+          window.SoundFX.uiClick();
+          this.spawnCallout(rm.x, rm.y - 20, "PIN REMOVED", "#9cb4cf");
+          return true;
+        }
+      }
+      return false;
+    }
+
+    clearMissionPins() {
+      this.missionPins[this.missionIdx] = [];
+      this.spawnCallout(this.cam.x, this.cam.y - 20, "PINS CLEARED", "#9cb4cf");
+    }
+
+    openPinPicker(sx, sy, wx, wy) {
+      this.pendingPinWorld = { x: wx, y: wy };
+      const picker = document.getElementById("pin-picker");
+      const px = clamp(sx, 114, this.view.cssW - 114);
+      const py = clamp(sy, 118, this.view.cssH - 18);
+      picker.style.left = px + "px";
+      picker.style.top = py + "px";
+      picker.classList.remove("hidden");
+    }
+
+    closePinPicker() {
+      const picker = document.getElementById("pin-picker");
+      if (picker) picker.classList.add("hidden");
+      this.pendingPinWorld = null;
+    }
+
+    _clearLongPress() {
+      if (this.longPressTimer) {
+        clearTimeout(this.longPressTimer);
+        this.longPressTimer = null;
+      }
+      this.longPressOrigin = null;
     }
 
     _bindCanvasInput() {
       const canvas = this.canvas;
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // Desktop Wheel: Zoom toward cursor; Shift + Wheel: Rotate map
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        if (e.shiftKey) {
+          this.camTarget.angle += (e.deltaY > 0 ? 1 : -1) * 0.14;
+        } else {
+          const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+          this._zoomTowardScreen(factor, sx, sy);
+        }
+      }, { passive: false });
+
       canvas.addEventListener("pointerdown", (e) => {
         if (this.missionState === "victory" || this.missionState === "defeat") return;
         window.SoundFX.unlock();
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        this.activePointers.set(e.pointerId, { x: sx, y: sy, button: e.button });
+
+        // 2+ fingers: switch immediately to pinch-zoom / twist-rotate / two-finger pan!
+        if (this.activePointers.size >= 2) {
+          this._clearLongPress();
+          this.drawingOpId = null;
+          this.panningPointerId = null;
+          this.wasMultiTouch = true;
+          this.closePinPicker();
+          const pts = Array.from(this.activePointers.values());
+          this.prevGesture = {
+            mx: (pts[0].x + pts[1].x) / 2,
+            my: (pts[0].y + pts[1].y) / 2,
+            dist: Math.max(10, dist(pts[0].x, pts[0].y, pts[1].x, pts[1].y)),
+            angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x)
+          };
+          return;
+        }
+
+        // Right-click or Middle-click drag -> Pan (or quick right-click -> Pin Picker)
+        if (e.button === 2 || e.button === 1) {
+          this._clearLongPress();
+          this.closePinPicker();
+          this.panningPointerId = e.pointerId;
+          this.panStart = { x: sx, y: sy, button: e.button };
+          this.panMoved = false;
+          return;
+        }
+
+        // Single finger / Left click
+        this.closePinPicker();
         const w = this.screenToWorld(e.clientX, e.clientY);
 
+        // Pin tool armed -> open Pin Picker
+        if (this.activeTool === "pin") {
+          this.openPinPicker(sx, sy, w.x, w.y);
+          this.activeTool = null;
+          this._updateToolButtons();
+          return;
+        }
+
+        // Gadget tools armed
         if (this.activeTool === "flash" || this.activeTool === "smoke" || this.activeTool === "frag") {
           this._queueOrThrowGadget(this.activeTool, w.x, w.y);
           this.activeTool = null;
@@ -524,11 +772,16 @@
           return;
         }
 
-        let hitOp = null, bestD = 42;
+        // Tap an existing pin to remove it
+        if (this.removePinAtScreen(sx, sy)) return;
+
+        // Check operator hit (in screen space so touch radius feels consistent at any zoom!)
+        let hitOp = null, bestScreenD = 38;
         for (const op of this.operators) {
           if (!op.alive) continue;
-          const d = dist(w.x, w.y, op.x, op.y);
-          if (d < bestD) { bestD = d; hitOp = op; }
+          const sp = this.worldToScreen(op.x, op.y);
+          const sd = dist(sx, sy, sp.x, sp.y);
+          if (sd < bestScreenD) { bestScreenD = sd; hitOp = op; }
         }
 
         if (hitOp) {
@@ -541,10 +794,12 @@
           return;
         }
 
+        // Check existing path tail hit (screen space)
         for (const op of this.operators) {
           if (!op.alive || op.path.length === 0) continue;
           const tail = op.path[op.path.length - 1];
-          if (dist(w.x, w.y, tail.x, tail.y) < 38) {
+          const sp = this.worldToScreen(tail.x, tail.y);
+          if (dist(sx, sy, sp.x, sp.y) < 34) {
             this.selectOperator(op.id);
             this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
             this.drawingOpId = op.id;
@@ -552,31 +807,122 @@
           }
         }
 
-        const sel = this.getOp(this.selectedOpId);
-        if (sel && sel.alive) {
-          this.pathHistory.push({ opId: sel.id, prevPath: sel.path.map((p) => ({ ...p })) });
-          this.drawingOpId = sel.id;
-          sel.path = [{ x: w.x, y: w.y }];
-          sel.holdingSync = null;
+        // Double-tap on empty ground -> zoom in on that spot (or reset if already zoomed in)
+        const now = performance.now();
+        if (this.lastTapInfo && (now - this.lastTapInfo.t) < 320 && dist(sx, sy, this.lastTapInfo.x, this.lastTapInfo.y) < 30) {
+          this.lastTapInfo = null;
+          if (this.camTarget.zoom >= 2.15) {
+            this.camTarget.zoom = DEFAULT_ZOOM;
+          } else {
+            this._zoomTowardScreen(1.7, sx, sy);
+          }
           window.SoundFX.uiClick();
+          return;
         }
+        this.lastTapInfo = { t: now, x: sx, y: sy };
+
+        // Start 450ms long-press timer for Pin Picker on touch/mouse
+        this.longPressOrigin = { x: sx, y: sy, wx: w.x, wy: w.y };
+        this.longPressTimer = setTimeout(() => {
+          if (this.longPressOrigin && this.activePointers.size === 1) {
+            this.drawingOpId = null;
+            this.panningPointerId = null;
+            this.openPinPicker(this.longPressOrigin.x, this.longPressOrigin.y, this.longPressOrigin.wx, this.longPressOrigin.wy);
+            window.SoundFX.uiClick();
+          }
+          this.longPressTimer = null;
+        }, 450);
+
+        // If no operator is selected and no tool armed, single-finger drag on empty ground pans!
+        const sel = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+        if (!sel || !sel.alive) {
+          this.panningPointerId = e.pointerId;
+          this.panStart = { x: sx, y: sy, button: 0 };
+          this.panMoved = false;
+          return;
+        }
+
+        // Otherwise keep existing single-finger path drawing for selected operator
+        this.pathHistory.push({ opId: sel.id, prevPath: sel.path.map((p) => ({ ...p })) });
+        this.drawingOpId = sel.id;
+        sel.path = [{ x: w.x, y: w.y }];
+        sel.holdingSync = null;
+        window.SoundFX.uiClick();
       });
 
       canvas.addEventListener("pointermove", (e) => {
-        if (!this.drawingOpId) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        const prevPtr = this.activePointers.get(e.pointerId);
+        if (prevPtr) {
+          this.activePointers.set(e.pointerId, { x: sx, y: sy, button: prevPtr.button });
+        }
+
+        // Multi-touch pinch + twist + two-finger pan
+        if (this.activePointers.size >= 2) {
+          const pts = Array.from(this.activePointers.values());
+          const mx = (pts[0].x + pts[1].x) / 2;
+          const my = (pts[0].y + pts[1].y) / 2;
+          const d = Math.max(10, dist(pts[0].x, pts[0].y, pts[1].x, pts[1].y));
+          const ang = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+          if (this.prevGesture) {
+            this._panByScreenDelta(mx - this.prevGesture.mx, my - this.prevGesture.my);
+            this._zoomTowardScreen(d / this.prevGesture.dist, mx, my);
+            this.camTarget.angle += normAngle(ang - this.prevGesture.angle);
+          }
+          this.prevGesture = { mx, my, dist: d, angle: ang };
+          return;
+        }
+
+        // Cancel long-press if moved > 12px
+        if (this.longPressOrigin && dist(sx, sy, this.longPressOrigin.x, this.longPressOrigin.y) > 12) {
+          this._clearLongPress();
+        }
+
+        // Right/Middle-drag or empty-ground single-finger pan
+        if (this.panningPointerId === e.pointerId && prevPtr) {
+          const dx = sx - prevPtr.x;
+          const dy = sy - prevPtr.y;
+          if (this.panStart && dist(sx, sy, this.panStart.x, this.panStart.y) > 6) {
+            this.panMoved = true;
+          }
+          this._panByScreenDelta(dx, dy);
+          return;
+        }
+
+        if (!this.drawingOpId || this.wasMultiTouch) return;
         const op = this.getOp(this.drawingOpId);
         if (!op || !op.alive) return;
         const w = this.screenToWorld(e.clientX, e.clientY);
         const last = op.path.length ? op.path[op.path.length - 1] : { x: op.x, y: op.y };
-        if (dist(w.x, w.y, last.x, last.y) >= 22) {
+        if (dist(w.x, w.y, last.x, last.y) >= 20) {
           const nudged = this._nudgeOutOfWalls(w.x, w.y, OP_RADIUS + 1);
           op.path.push({ x: nudged.x, y: nudged.y });
         }
       });
 
-      const endDraw = () => { this.drawingOpId = null; };
-      canvas.addEventListener("pointerup", endDraw);
-      canvas.addEventListener("pointercancel", endDraw);
+      const endPtr = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        // Quick right-click (no drag) opens Tactical Pin Picker!
+        if (this.panningPointerId === e.pointerId && this.panStart && this.panStart.button === 2 && !this.panMoved) {
+          const w = this.screenToWorld(e.clientX, e.clientY);
+          this.openPinPicker(sx, sy, w.x, w.y);
+        }
+
+        this.activePointers.delete(e.pointerId);
+        if (this.activePointers.size < 2) this.prevGesture = null;
+        if (this.activePointers.size === 0) this.wasMultiTouch = false;
+        if (this.panningPointerId === e.pointerId) { this.panningPointerId = null; this.panStart = null; }
+        this._clearLongPress();
+        this.drawingOpId = null;
+      };
+      canvas.addEventListener("pointerup", endPtr);
+      canvas.addEventListener("pointercancel", endPtr);
     }
 
     undoLastPath() {
@@ -681,6 +1027,8 @@
       this.hitstopTimer = 0;
       this.bombBeepAccum = 0;
 
+      this.resetCamera();
+      this.cam.x = this.camTarget.x; this.cam.y = this.camTarget.y; this.cam.zoom = this.camTarget.zoom; this.cam.angle = 0;
       this._resetFogGrid();
       this._updateFogOfWar();
       this._buildSandBackgroundCache();
@@ -1105,6 +1453,7 @@
       else if (this.activeTool === "smoke") bt.textContent = "TAP TARGET TO QUEUE SMOKE SCREEN";
       else if (this.activeTool === "frag") bt.textContent = "TAP TARGET TO QUEUE FRAG GRENADE (WATCH HOSTAGES!)";
       else if (this.activeTool === "c4") bt.textContent = "TAP ANY CLOSED DOOR TO ARM C4 BREACH CHARGE";
+      else if (this.activeTool === "pin") bt.textContent = "TAP ANYWHERE ON MAP TO PLACE A TACTICAL PIN";
       else if (this.paused) bt.textContent = "DRAG FROM ANY OPERATOR TO DRAW BREACH PATH · TAP GO TO EXECUTE";
       else bt.textContent = "RAID IN PROGRESS · PAUSE ANYTIME TO ADAPT BREACH PLAN";
     }
@@ -1239,8 +1588,71 @@
         }
       }
 
+      this._updateCamera(rawDt);
       this._renderMain();
       requestAnimationFrame(this._loop);
+    }
+
+    _updateCamera(dt) {
+      // Keyboard pan (WASD / Arrows) & rotate (Q / E)
+      const panSpd = (360 / Math.max(0.6, this.cam.zoom)) * dt;
+      let kx = 0, ky = 0;
+      if (this.keysHeld.has("w") || this.keysHeld.has("arrowup")) ky -= 1;
+      if (this.keysHeld.has("s") || this.keysHeld.has("arrowdown")) ky += 1;
+      if (this.keysHeld.has("a") || this.keysHeld.has("arrowleft")) kx -= 1;
+      if (this.keysHeld.has("d") || this.keysHeld.has("arrowright")) kx += 1;
+      if (kx !== 0 || ky !== 0) {
+        const c = Math.cos(-this.cam.angle), s = Math.sin(-this.cam.angle);
+        this.camTarget.x = clamp(this.camTarget.x + (kx * c - ky * s) * panSpd, 80, WORLD_W - 80);
+        this.camTarget.y = clamp(this.camTarget.y + (kx * s + ky * c) * panSpd, 60, WORLD_H - 60);
+        this.followSelected = false;
+        const fb = document.getElementById("cam-follow");
+        if (fb) fb.classList.remove("active");
+      }
+      if (this.keysHeld.has("q")) this.camTarget.angle -= 1.6 * dt;
+      if (this.keysHeld.has("e")) this.camTarget.angle += 1.6 * dt;
+
+      // Gamepad API (Right stick pan, Triggers zoom, Bumpers rotate)
+      if (navigator.getGamepads) {
+        const pads = navigator.getGamepads();
+        const pad = pads && pads[0];
+        if (pad) {
+          const rx = Math.abs(pad.axes[2] || 0) > 0.16 ? pad.axes[2] : 0;
+          const ry = Math.abs(pad.axes[3] || 0) > 0.16 ? pad.axes[3] : 0;
+          if (rx !== 0 || ry !== 0) {
+            const c = Math.cos(-this.cam.angle), s = Math.sin(-this.cam.angle);
+            this.camTarget.x = clamp(this.camTarget.x + (rx * c - ry * s) * panSpd * 1.15, 80, WORLD_W - 80);
+            this.camTarget.y = clamp(this.camTarget.y + (rx * s + ry * c) * panSpd * 1.15, 60, WORLD_H - 60);
+          }
+          const lt = pad.buttons[6] ? pad.buttons[6].value : 0;
+          const rt = pad.buttons[7] ? pad.buttons[7].value : 0;
+          if (rt > 0.1) this.camTarget.zoom = clamp(this.camTarget.zoom * (1 + rt * 1.4 * dt), MIN_ZOOM, MAX_ZOOM);
+          if (lt > 0.1) this.camTarget.zoom = clamp(this.camTarget.zoom / (1 + lt * 1.4 * dt), MIN_ZOOM, MAX_ZOOM);
+          if (pad.buttons[4] && pad.buttons[4].pressed) this.camTarget.angle -= 1.6 * dt;
+          if (pad.buttons[5] && pad.buttons[5].pressed) this.camTarget.angle += 1.6 * dt;
+        }
+      }
+
+      // Optional Follow Selected Operator
+      if (this.followSelected && this.selectedOpId) {
+        const op = this.getOp(this.selectedOpId);
+        if (op && op.alive) {
+          this.camTarget.x = clamp(op.x, 80, WORLD_W - 80);
+          this.camTarget.y = clamp(op.y, 60, WORLD_H - 60);
+        }
+      }
+
+      // Smooth inertia easing
+      const ease = 1 - Math.exp(-14 * Math.min(dt, 0.05));
+      this.cam.x += (this.camTarget.x - this.cam.x) * ease;
+      this.cam.y += (this.camTarget.y - this.cam.y) * ease;
+      this.cam.zoom += (this.camTarget.zoom - this.cam.zoom) * ease;
+      this.cam.angle += (this.camTarget.angle - this.cam.angle) * ease;
+      this.view.scale = this.view.fitScale * this.cam.zoom;
+
+      // Rotate screen-space Compass needle so red North pointer always points map-North
+      const needle = document.getElementById("compass-needle");
+      if (needle) needle.style.transform = `rotate(${this.cam.angle.toFixed(4)}rad)`;
     }
 
     _update(dt) {
@@ -1920,8 +2332,11 @@
         sy = (Math.random() - 0.5) * this.shakeAmp * 2;
       }
 
-      ctx.translate(ox + sx, oy + sy);
-      ctx.scale(scale, scale);
+      const S = this.view.fitScale * this.cam.zoom;
+      ctx.translate(this.view.cx + sx, this.view.cy + sy);
+      ctx.rotate(this.cam.angle);
+      ctx.scale(S, S);
+      ctx.translate(-this.cam.x, -this.cam.y);
       this._renderWorld(ctx, false);
       ctx.restore();
 
@@ -2058,6 +2473,11 @@
         ctx.lineWidth = 3 * (1 - p);
         ctx.beginPath(); ctx.arc(fl.x, fl.y, r * 0.95, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 1;
+      }
+
+      // Tactical Pins (anchored in world space, counter-rotated so upright & readable!)
+      if (!isPreview) {
+        this._drawTacticalPins(ctx);
       }
 
       // Floating Tactical Callout Chips
@@ -2289,6 +2709,59 @@
         ctx.fillStyle = qt.type === "frag" ? "#ff9844" : "#ffffff";
         ctx.strokeStyle = "#0a111a"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(qt.toX - 6, qt.toY - 8, 12, 16, 4); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawTacticalPins(ctx) {
+      const pins = this.getPins();
+      if (!pins.length) return;
+      const now = performance.now() * 0.004;
+      const invScale = 1 / Math.pow(Math.max(0.6, this.cam.zoom), 0.42);
+      for (const pin of pins) {
+        const info = PIN_TYPES[pin.type] || PIN_TYPES.waypoint;
+        const pulse = 1 + Math.sin(now + pin.num) * 0.16;
+        ctx.save();
+        ctx.translate(pin.x, pin.y);
+        ctx.rotate(-this.cam.angle);
+        ctx.scale(invScale, invScale);
+
+        // Subtle pulse ring on ground
+        ctx.strokeStyle = info.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 14 * pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Pin drop shadow & teardrop body
+        ctx.fillStyle = "rgba(8, 12, 18, 0.45)";
+        ctx.beginPath(); ctx.ellipse(2, 2, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "#0a111a";
+        ctx.strokeStyle = info.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-10, -16);
+        ctx.arc(0, -22, 12, Math.PI * 0.82, Math.PI * 0.18, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pin Icon
+        ctx.fillStyle = info.color;
+        ctx.font = "900 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(info.icon, 0, -22);
+
+        // Numbered badge
+        ctx.fillStyle = info.color;
+        ctx.beginPath(); ctx.arc(10, -30, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#091019";
+        ctx.font = "900 8.5px sans-serif";
+        ctx.fillText(String(pin.num), 10, -29.5);
+
         ctx.restore();
       }
     }
