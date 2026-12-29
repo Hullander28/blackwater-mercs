@@ -265,7 +265,7 @@
 
       this.portraits = {};
       window.OPERATOR_TEMPLATES.forEach((t) => {
-        this.portraits[t.id] = makePortraitDataUrl(t);
+        this.portraits[t.id] = window.makeDetailedPortrait ? window.makeDetailedPortrait(t) : makePortraitDataUrl(t);
       });
 
       this.progress = this._loadProgress();
@@ -293,6 +293,8 @@
       this.fogGrid = new Uint8Array(FOG_COLS * FOG_ROWS);
       this.fogAccum = 0;
 
+      this.renderer = new window.TacticalRenderer();
+      this.frameTimes = [];
       this.bgCache = null;
       this.bgCacheMission = -1;
 
@@ -1206,8 +1208,21 @@
     }
 
     // --- Main Loop ---
+    getPerfStats() {
+      if (!this.frameTimes.length) return { avgMs: 16.6, fps: 60, maxMs: 16.6 };
+      const sum = this.frameTimes.reduce((a, b) => a + b, 0);
+      const avgMs = sum / this.frameTimes.length;
+      const maxMs = Math.max(...this.frameTimes);
+      return { avgMs: Number(avgMs.toFixed(2)), fps: Math.round(1000 / Math.max(1, avgMs)), maxMs: Number(maxMs.toFixed(2)) };
+    }
+
     _loop(now) {
-      const rawDt = Math.min((now - this._lastTime) / 1000, 0.05);
+      const frameMs = now - this._lastTime;
+      if (frameMs > 0 && frameMs < 200) {
+        this.frameTimes.push(frameMs);
+        if (this.frameTimes.length > 90) this.frameTimes.shift();
+      }
+      const rawDt = Math.min(frameMs / 1000, 0.05);
       this._lastTime = now;
 
       if (!this.paused && this.missionState === "running") {
@@ -1524,17 +1539,35 @@
       if (fb.exploded) return;
       fb.exploded = true;
       window.SoundFX.barrelBoom();
-      this._detonateExplosion(fb.x, fb.y, 175, 120, "FUEL BLAST!");
+      this._detonateExplosion(fb.x, fb.y, 175, 120, "FUEL BLAST!", true);
     }
 
-    _detonateExplosion(cx, cy, radius, maxDmg, calloutText) {
+    _detonateExplosion(cx, cy, radius, maxDmg, calloutText, withFire = false) {
       this.hitstopTimer = 0.045;
       this.shakeTime = 0.45;
       this.shakeAmp = 8.5;
       if (calloutText) this.spawnCallout(cx, cy - 28, calloutText, "#ffbe4f");
 
-      this.flashEffects.push({ x: cx, y: cy, maxR: radius * 0.85, age: 0, life: 0.38, color: "#fff3c4" });
-      this.decals.push({ type: "scorch", x: cx, y: cy, r: Math.min(54, radius * 0.3) });
+      this.flashEffects.push({ x: cx, y: cy, maxR: radius * 0.92, age: 0, life: 0.42, color: "#fff5cc", ring: true });
+      this.decals.push({ type: "scorch", x: cx, y: cy, r: Math.min(58, radius * 0.34) });
+      if (withFire) {
+        for (let f = 0; f < 16; f++) {
+          const a = Math.random() * Math.PI * 2;
+          const distR = Math.random() * 28;
+          this.particles.push({
+            kind: "fire",
+            x: cx + Math.cos(a) * distR,
+            y: cy + Math.sin(a) * distR,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -12 - Math.random() * 26,
+            r: 8 + Math.random() * 14,
+            color: f % 2 === 0 ? "#ff8822" : "#ffd84d",
+            age: 0,
+            life: 1.1 + Math.random() * 1.1,
+            drag: 0.25
+          });
+        }
+      }
 
       for (let i = 0; i < 26; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -1660,7 +1693,10 @@
             if (frontal) dmg *= clamp(0.55 * wep.armorPierce, 0.5, 1.25);
           }
           target.hp -= dmg;
-          this._spawnSparks(target.x, target.y, "#ffb649", 4);
+          this._spawnSparks(target.x, target.y, "#ffb649", 5);
+          if (this.decals.length < 120) {
+            this.decals.push({ type: "bullethole", x: target.x + (Math.random() - 0.5) * 18, y: target.y + (Math.random() - 0.5) * 18 });
+          }
           if (target.hp <= 0 && target.alive) this._killEnemy(target);
         }
       }
@@ -1819,6 +1855,9 @@
 
     // --- Procedural Desert / Dusk / Bunker Background Cache ---
     _buildSandBackgroundCache() {
+      if (this.renderer && this.mission) {
+        this.renderer.ensureMissionCache(this.mission, this.view.dpr || window.devicePixelRatio || 1);
+      }
       if (this.bgCache && this.bgCacheMission === this.missionIdx) return;
       const c = document.createElement("canvas");
       c.width = WORLD_W; c.height = WORLD_H;
@@ -1885,63 +1924,55 @@
       ctx.scale(scale, scale);
       this._renderWorld(ctx, false);
       ctx.restore();
+
+      if (this.renderer) {
+        this.renderer.drawPostLighting(ctx, cssW, cssH, theme);
+      }
     }
 
     _renderWorld(ctx, isPreview) {
-      if (this.bgCache) ctx.drawImage(this.bgCache, 0, 0);
       const props = this.mission.props;
+      this.renderer.ensureMissionCache(this.mission, this.view.dpr || 1);
 
-      for (const rug of props.rugs || []) this._drawRug(ctx, rug);
+      // 1. Blit pre-rendered HiDPI static ground, floors, rugs, wall shadows, props & detailed pickup trucks!
+      ctx.drawImage(this.renderer.groundCanvas, 0, 0, WORLD_W, WORLD_H);
 
+      // 2. Dynamic persistent decals (scorch craters, bullet holes, downed bodies)
       for (const dec of this.decals) {
         if (dec.type === "scorch") {
           const rg = ctx.createRadialGradient(dec.x, dec.y, 4, dec.x, dec.y, dec.r);
-          rg.addColorStop(0, "rgba(25, 20, 16, 0.72)");
-          rg.addColorStop(0.6, "rgba(55, 42, 30, 0.34)");
-          rg.addColorStop(1, "rgba(55, 42, 30, 0)");
+          rg.addColorStop(0, "rgba(18, 14, 10, 0.78)");
+          rg.addColorStop(0.55, "rgba(48, 36, 24, 0.38)");
+          rg.addColorStop(1, "rgba(48, 36, 24, 0)");
           ctx.fillStyle = rg;
           ctx.beginPath(); ctx.arc(dec.x, dec.y, dec.r, 0, Math.PI * 2); ctx.fill();
+        } else if (dec.type === "bullethole") {
+          ctx.fillStyle = "rgba(32, 24, 16, 0.55)";
+          ctx.beginPath(); ctx.arc(dec.x, dec.y, 2, 0, Math.PI * 2); ctx.fill();
         } else if (dec.type === "down") {
-          ctx.save(); ctx.translate(dec.x, dec.y); ctx.rotate(dec.angle);
-          ctx.fillStyle = "rgba(110, 22, 22, 0.45)";
-          ctx.beginPath(); ctx.ellipse(-4, 2, 14, 9, 0.3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#3a3836"; ctx.fillRect(-12, -5, 22, 10);
-          ctx.fillStyle = "#222426"; ctx.beginPath(); ctx.arc(10, 0, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          this.renderer.drawDownedBody(ctx, dec);
         }
       }
 
-      // Cast Shadows
-      ctx.fillStyle = "rgba(42, 30, 16, 0.34)";
-      for (const w of this.mission.walls) ctx.fillRect(w.x + 9, w.y + 11, w.w, w.h);
-      for (const c of props.crates || []) ctx.fillRect(c.x + 6, c.y + 8, c.w, c.h);
-      for (const d of props.desks || []) ctx.fillRect(d.x + 6, d.y + 8, d.w, d.h);
-      for (const b of props.barrels || []) { ctx.beginPath(); ctx.arc(b.x + 5, b.y + 7, b.r, 0, Math.PI * 2); ctx.fill(); }
-      for (const fb of props.fuelBarrels || []) { if (!fb.exploded) { ctx.beginPath(); ctx.arc(fb.x + 5, fb.y + 7, fb.r, 0, Math.PI * 2); ctx.fill(); } }
-
-      // Props
-      for (const r of props.rocks || []) {
-        ctx.fillStyle = "rgba(42,30,16,0.28)";
-        ctx.beginPath(); ctx.ellipse(r.x + 4, r.y + 5, r.r, r.r * 0.72, 0.3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#9c8566";
-        ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.75, 0.3, 0, Math.PI * 2); ctx.fill();
+      // 3. Dynamic Explosive Red Fuel Barrels (still intact)
+      for (const fb of props.fuelBarrels || []) {
+        if (!fb.exploded) {
+          ctx.fillStyle = "rgba(28, 18, 8, 0.36)";
+          ctx.beginPath(); ctx.arc(fb.x + 6, fb.y + 8, fb.r, 0, Math.PI * 2); ctx.fill();
+          this._drawFuelBarrel(ctx, fb);
+        }
       }
-      for (const d of props.desks || []) this._drawDesk(ctx, d);
-      for (const c of props.crates || []) this._drawCrate(ctx, c);
-      for (const b of props.barrels || []) this._drawBarrel(ctx, b);
-      for (const fb of props.fuelBarrels || []) if (!fb.exploded) this._drawFuelBarrel(ctx, fb);
-      for (const v of props.vehicles || []) this._drawPickupTruck(ctx, v);
 
-      // Enemy Vision Cones (hidden if in unseen fog!)
+      // 4. Gradient-Falloff Enemy Vision Cones (hidden if in unseen fog!)
       for (const en of this.enemies) {
         if (!en.alive || en.stunTimer > 0) continue;
         if (!isPreview && !this.isPointVisible(en.x, en.y)) continue;
         this._drawVisionCone(ctx, en);
       }
 
-      // Adobe Walls & Doors
-      for (const w of this.mission.walls) this._drawAdobeWall(ctx, w);
-      for (const d of this.mission.doors) this._drawDoor(ctx, d);
+      // 5. Blit pre-rendered HiDPI textured adobe/concrete walls & draw detailed dynamic doors
+      ctx.drawImage(this.renderer.wallCanvas, 0, 0, WORLD_W, WORLD_H);
+      for (const d of this.mission.doors) this.renderer.drawDetailedDoor(ctx, d);
 
       // Dynamic Fog of War Overlay (Blueprint twilight for unseen interior cells)
       if (!isPreview && this.fogEnabled) {
@@ -1973,15 +2004,9 @@
         if (op.alive) this._drawSoldier(ctx, op, true);
       }
 
-      // Smoke Clouds, Active Throwables, Tracers, Particles, Flash Rings, Callout Chips
+      // Volumetric Layered Smoke Clouds
       for (const s of this.smokeClouds) {
-        const fade = clamp(1 - Math.max(0, s.age - (s.life - 2.5)) / 2.5, 0, 1);
-        const sg = ctx.createRadialGradient(s.x, s.y, s.r * 0.15, s.x, s.y, s.r);
-        sg.addColorStop(0, `rgba(225, 228, 232, ${0.86 * fade})`);
-        sg.addColorStop(0.65, `rgba(195, 200, 205, ${0.62 * fade})`);
-        sg.addColorStop(1, "rgba(180, 185, 190, 0)");
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        this.renderer.drawVolumetricSmoke(ctx, s);
       }
 
       for (const p of this.activeProjectiles) {
@@ -2005,6 +2030,15 @@
         if (pt.kind === "dust") {
           ctx.fillStyle = pt.color;
           ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * (0.7 + (pt.age / pt.life) * 0.7), 0, Math.PI * 2); ctx.fill();
+        } else if (pt.kind === "fire") {
+          const flick = 0.8 + Math.sin(pt.age * 28 + pt.x) * 0.25;
+          const fr = pt.r * flick * (1 - (pt.age / pt.life) * 0.4);
+          const fg = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, Math.max(2, fr));
+          fg.addColorStop(0, "#fff6c2");
+          fg.addColorStop(0.45, pt.color);
+          fg.addColorStop(1, "rgba(220, 50, 10, 0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, Math.max(2, fr), 0, Math.PI * 2); ctx.fill();
         } else if (pt.kind === "splinter") {
           ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot + pt.age * 8);
           ctx.fillStyle = pt.color; ctx.fillRect(-pt.r * 1.4, -1.6, pt.r * 2.8, 3.2); ctx.restore();
@@ -2015,11 +2049,14 @@
       }
 
       for (const fl of this.flashEffects) {
-        const p = fl.age / fl.life, r = fl.maxR * (0.3 + p * 0.7);
+        const p = fl.age / fl.life, r = fl.maxR * (0.28 + p * 0.72);
         const fg = ctx.createRadialGradient(fl.x, fl.y, 2, fl.x, fl.y, r);
-        fg.addColorStop(0, fl.color); fg.addColorStop(0.5, fl.color); fg.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.globalAlpha = (1 - p) * 0.85;
+        fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.42, fl.color); fg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.globalAlpha = (1 - p) * 0.92;
         ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fl.x, fl.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = fl.color;
+        ctx.lineWidth = 3 * (1 - p);
+        ctx.beginPath(); ctx.arc(fl.x, fl.y, r * 0.95, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 1;
       }
 
@@ -2175,6 +2212,9 @@
       const startA = en.angle - fov / 2;
       const pts = [{ x: en.x, y: en.y }];
       for (let i = 0; i <= rays; i++) pts.push(this.castVisionRay(en.x, en.y, startA + (fov * i) / rays, range));
+      const midR = this.castVisionRay(en.x, en.y, en.angle, 95);
+      this.renderer.drawGradientVisionCone(ctx, en, pts, midR);
+      return;
 
       ctx.save();
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
@@ -2312,6 +2352,8 @@
     }
 
     _drawSoldier(ctx, u, isOp) {
+      this.renderer.drawDetailedSoldier(ctx, u, isOp, isOp && u.id === this.selectedOpId);
+      return;
       ctx.save(); ctx.translate(u.x, u.y);
       const isHeavy = !isOp && u.archetype === "heavy";
 
