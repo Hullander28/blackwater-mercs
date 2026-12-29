@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#0a111a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Blackwater Mercs — Contract Ops</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a111a'/%3E%3Cpath d='M16 4C16 4 8 13.5 8 20C8 24.5 11.5 28 16 28C20.5 28 24 24.5 24 20C24 13.5 16 4 16 4Z' fill='%23e8eef6'/%3E%3Cpath d='M16 11C16 11 12 16.5 12 20C12 22.3 13.8 24 16 24C18.2 24 20 22.3 20 20C20 16.5 16 11 16 11Z' fill='%230a111a'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -26,13 +27,14 @@
         </div>
       </div>
 
-      <div class="mission-pill" id="mission-pill" title="Open Mission Briefing">
+      <div class="mission-pill" id="mission-pill" title="Open Campaign &amp; Armory">
         <span class="pill-diamond">◆</span>
         <span id="mission-title-hud">COMPOUND RAID</span>
         <span class="pill-diamond">◆</span>
       </div>
 
       <div class="top-controls">
+        <div id="hud-bomb" class="bomb-pill hidden">💣 <span id="hud-bomb-time">75s</span></div>
         <div class="telemetry">
           <span class="tel-item"><svg class="tel-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.5v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="hud-timer">00:00</span></span>
           <span class="tel-item tel-temp"><svg class="tel-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2v2.2M10 15.8V18M2 10h2.2M15.8 10H18M4.3 4.3l1.6 1.6M14.1 14.1l1.6 1.6M15.7 4.3l-1.6 1.6M5.9 14.1l-1.6 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="hud-temp">32°C</span></span>
@@ -41,9 +43,10 @@
           <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">GO</span>
         </button>
         <button id="btn-speed" class="hud-btn" title="Toggle 2x Speed">1x</button>
+        <button id="btn-fog" class="hud-btn active" title="Toggle Dynamic Fog of War (V)">FOG</button>
         <button id="btn-reset" class="hud-btn" title="Reset Mission (R)">↺</button>
         <button id="btn-mute" class="hud-btn" title="Toggle Audio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
-        <button id="btn-briefing" class="hud-btn" title="Mission Briefing & Loadout">⚙</button>
+        <button id="btn-briefing" class="hud-btn" title="Campaign &amp; Armory">⚙</button>
       </div>
     </header>
 
@@ -57,7 +60,7 @@
         <span id="planning-banner-text">DRAG FROM ANY OPERATOR TO DRAW BREACH PATH · TAP GO TO EXECUTE</span>
       </div>
 
-      <!-- Floating Tactical Tool Strip (top-right inside stage or bottom-right above dock) -->
+      <!-- Floating Tactical Tool Strip -->
       <div id="tool-strip" class="tool-strip" aria-label="Tactical Tools">
         <button class="tool-btn" data-tool="flash" id="tool-flash" title="Queue Flashbang Throw (F)">
           <span class="tool-ic">⚡</span><span class="tool-tx">FLASH</span>
@@ -68,6 +71,12 @@
         <button class="tool-btn" data-tool="smoke" id="tool-smoke" title="Queue Smoke Grenade (S)">
           <span class="tool-ic">☁</span><span class="tool-tx">SMOKE</span>
         </button>
+        <button class="tool-btn" data-tool="frag" id="tool-frag" title="Queue Frag Grenade (G)">
+          <span class="tool-ic">💣</span><span class="tool-tx">FRAG</span>
+        </button>
+        <button class="tool-btn" data-tool="medkit" id="tool-medkit" title="Use Medkit +45 HP (M)">
+          <span class="tool-ic">✚</span><span class="tool-tx">HEAL</span>
+        </button>
         <div class="tool-sep"></div>
         <button class="tool-btn tool-sync" data-tool="sync1" id="tool-sync1" title="Place Go-Code 1 Hold Badge">
           <span class="sync-badge sync-blue">1</span><span class="tool-tx">SYNC</span>
@@ -76,15 +85,18 @@
           <span class="sync-badge sync-orange">2</span><span class="tool-tx">SYNC</span>
         </button>
         <div class="tool-sep"></div>
-        <button class="tool-btn tool-action" id="btn-autoplan" title="Draw Smart Breach Plan">
-          <span class="tool-ic">✦</span><span class="tool-tx">AUTO-PLAN</span>
+        <button class="tool-btn tool-action" id="btn-autoplan" title="Draw Smart Breach Plan (A)">
+          <span class="tool-ic">✦</span><span class="tool-tx">AUTO</span>
+        </button>
+        <button class="tool-btn tool-action" id="btn-undopath" title="Undo Last Path Segment (Z)">
+          <span class="tool-ic">↶</span><span class="tool-tx">UNDO</span>
         </button>
         <button class="tool-btn tool-action" id="btn-clearpath" title="Clear Selected Operator Path">
           <span class="tool-ic">✕</span><span class="tool-tx">CLEAR</span>
         </button>
       </div>
 
-      <!-- Live Go-Code Trigger Buttons (appear when operators are stacked at Sync 1 or 2) -->
+      <!-- Live Go-Code Trigger Buttons -->
       <div id="gocode-bar" class="gocode-bar">
         <button id="btn-exec-1" class="gocode-btn gocode-1 hidden" title="Execute Go-Code 1 (Key 1)">
           <span class="gc-num">1</span> EXEC BREACH 1
@@ -115,7 +127,7 @@
     </footer>
   </div>
 
-  <!-- MISSION BRIEFING & LOADOUT MODAL (Matches 3a_loadout_briefing.png) -->
+  <!-- CAMPAIGN BRIEFING & EXPANDED ARMORY MODAL -->
   <div id="briefing-modal" class="modal-overlay">
     <div class="briefing-shell">
       <div class="briefing-topbar">
@@ -130,39 +142,46 @@
         </div>
         <div class="mission-pill">
           <span class="pill-diamond">◆</span>
-          <span>MISSION BRIEFING</span>
+          <span>CAMPAIGN &amp; ARMORY</span>
           <span class="pill-diamond">◆</span>
         </div>
-        <button id="btn-close-briefing" class="hud-btn" title="Close Briefing">✕</button>
+        <div class="briefing-top-right">
+          <div class="cash-pill" id="briefing-cash" title="Contract Cash">$0</div>
+          <button id="btn-unlock-all" class="sandbox-btn" title="Sandbox: Unlock All 8 Contracts">UNLOCK ALL</button>
+          <button id="btn-close-briefing" class="hud-btn" title="Close Briefing">✕</button>
+        </div>
       </div>
 
       <div class="briefing-body">
-        <!-- Left Pane: Tactical Map Preview & Mission Selector -->
+        <!-- Left Pane: 8-Mission Campaign Selector & Live Tactical Preview -->
         <div class="briefing-left">
-          <div class="mission-tabs" id="mission-tabs">
-            <button class="mission-tab active" data-mission="0">01 · COMPOUND RAID</button>
-            <button class="mission-tab" data-mission="1">02 · HOSTAGE RESCUE</button>
-            <button class="mission-tab" data-mission="2">03 · WARLORD'S VILLA</button>
-          </div>
+          <div class="section-label">SELECT CONTRACT (8 MISSIONS)</div>
+          <div class="campaign-grid" id="campaign-grid"></div>
 
           <div class="preview-frame">
-            <canvas id="previewCanvas" width="560" height="360"></canvas>
+            <canvas id="previewCanvas" width="560" height="320"></canvas>
             <div class="preview-banner" id="preview-banner">COMPOUND RAID · 7 HOSTILES</div>
           </div>
 
           <p id="briefing-desc" class="briefing-desc"></p>
 
           <div class="briefing-op-bar">
-            <span class="op-bar-label">CUSTOMIZE OPERATOR:</span>
+            <span class="op-bar-label">OPERATOR:</span>
             <div id="briefing-op-tabs" class="briefing-op-tabs"></div>
           </div>
         </div>
 
-        <!-- Right Pane: 3x2 Gold-Bordered Weapon & Gear Grid -->
+        <!-- Right Pane: Expanded Armory (Weapons + Utilities + Squad Upgrades) -->
         <div class="briefing-right">
-          <div class="gear-grid" id="gear-grid">
-            <!-- Populated by game.js with crisp SVG illustrations -->
-          </div>
+          <div class="section-label">PRIMARY WEAPONS <span class="sec-hint">(TAP TO BUY OR EQUIP)</span></div>
+          <div class="weapon-grid" id="weapon-grid"></div>
+
+          <div class="section-label">TACTICAL UTILITIES</div>
+          <div class="util-grid" id="util-grid"></div>
+
+          <div class="section-label">SQUAD UPGRADES</div>
+          <div class="upgrade-strip" id="upgrade-strip"></div>
+
           <div class="briefing-footer">
             <div id="loadout-summary" class="loadout-summary"></div>
             <button id="btn-deploy" class="deploy-btn">▶ DEPLOY / START RAID</button>
@@ -178,11 +197,12 @@
       <div id="result-badge" class="result-badge">MISSION ACCOMPLISHED</div>
       <div id="result-stars" class="result-stars">★★★</div>
       <div id="result-subtitle" class="result-subtitle">COMPOUND CLEARED</div>
+      <div id="result-cash-earned" class="result-cash-earned">+$350 CONTRACT CASH</div>
       <div id="result-stats" class="result-stats"></div>
       <div class="result-actions">
         <button id="btn-res-replay" class="res-btn">↺ REPLAY</button>
-        <button id="btn-res-loadout" class="res-btn">⚙ LOADOUT</button>
-        <button id="btn-res-next" class="res-btn res-btn-primary">NEXT MISSION ▶</button>
+        <button id="btn-res-loadout" class="res-btn">⚙ ARMORY</button>
+        <button id="btn-res-next" class="res-btn res-btn-primary">NEXT CONTRACT ▶</button>
       </div>
     </div>
   </div>
@@ -190,5 +210,12 @@
   <script src="audio.js"></script>
   <script src="maps.js"></script>
   <script src="game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

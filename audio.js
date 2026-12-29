@@ -1,4 +1,4 @@
-// Procedural Web Audio API sound engine for Blackwater Mercs
+// Procedural Web Audio API sound engine for Blackwater Mercs v2
 (function () {
   class SoundFX {
     constructor() {
@@ -81,7 +81,6 @@
     }
 
     mp5() {
-      // Suppressed tactical thwip
       this._noise(0.055, "highpass", 2100, 1.5, 0.11);
       this._tone("triangle", 340, 110, 0.05, 0.09);
     }
@@ -89,6 +88,21 @@
     shotgun() {
       this._noise(0.24, "lowpass", 1100, 0.7, 0.36);
       this._tone("sine", 145, 32, 0.18, 0.3);
+    }
+
+    scar() {
+      this._noise(0.15, "bandpass", 1100, 0.9, 0.3);
+      this._tone("sawtooth", 165, 42, 0.11, 0.22);
+    }
+
+    dmr() {
+      this._noise(0.17, "highpass", 1250, 0.8, 0.28);
+      this._tone("triangle", 260, 48, 0.13, 0.22);
+    }
+
+    pistol() {
+      this._noise(0.08, "bandpass", 1800, 1.3, 0.18);
+      this._tone("triangle", 280, 90, 0.06, 0.12);
     }
 
     enemyShot() {
@@ -102,6 +116,18 @@
       this._tone("sine", 110, 22, 0.55, 0.48);
     }
 
+    frag() {
+      this._noise(0.55, "lowpass", 820, 0.7, 0.48);
+      this._noise(0.22, "highpass", 2400, 1.0, 0.25, 0.03);
+      this._tone("sine", 130, 28, 0.42, 0.42);
+    }
+
+    barrelBoom() {
+      this._noise(0.9, "lowpass", 480, 0.5, 0.58);
+      this._noise(0.4, "bandpass", 1400, 0.9, 0.3, 0.04);
+      this._tone("sine", 95, 18, 0.68, 0.52);
+    }
+
     flashbang() {
       this._noise(0.28, "bandpass", 2800, 0.9, 0.42);
       this._tone("sine", 3600, 3200, 0.48, 0.12, 0.02);
@@ -110,6 +136,31 @@
 
     smoke() {
       this._noise(0.85, "bandpass", 1400, 0.5, 0.16);
+    }
+
+    shieldPing() {
+      this._tone("sine", 2450, 1780, 0.14, 0.16);
+      this._tone("triangle", 3800, 2900, 0.09, 0.1, 0.01);
+    }
+
+    medkitHeal() {
+      this._tone("sine", 520, 740, 0.12, 0.13, 0);
+      this._tone("sine", 740, 1040, 0.16, 0.13, 0.1);
+    }
+
+    bombBeep() {
+      this._tone("square", 1560, 1560, 0.055, 0.07);
+    }
+
+    bombDefused() {
+      this._tone("sine", 660, 880, 0.1, 0.15, 0);
+      this._tone("sine", 880, 1175, 0.12, 0.15, 0.1);
+      this._tone("sine", 1175, 1560, 0.2, 0.16, 0.21);
+    }
+
+    intelSecured() {
+      this._tone("triangle", 720, 1080, 0.11, 0.14, 0);
+      this._tone("triangle", 1080, 1440, 0.15, 0.14, 0.1);
     }
 
     doorKick() {
