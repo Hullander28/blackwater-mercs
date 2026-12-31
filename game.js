@@ -373,7 +373,7 @@
       byId("btn-speed").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.uiClick();
         this.speed = this.speed === 1 ? 2 : 1;
-        byId("btn-speed").textContent = this.speed + "x";
+        byId("menu-speed-val").textContent = this.speed + "x";
         byId("btn-speed").classList.toggle("active", this.speed === 2);
       });
 
@@ -390,15 +390,20 @@
 
       byId("btn-mute").addEventListener("click", () => {
         window.SoundFX.setMuted(!window.SoundFX.muted);
-        byId("btn-mute").innerHTML = window.SoundFX.muted
-          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
-          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        byId("menu-sound-val").textContent = window.SoundFX.muted ? "SOUND OFF" : "SOUND ON";
+        byId("menu-sound-ic").textContent = window.SoundFX.muted ? "✕" : "♪";
+        byId("btn-mute").classList.toggle("active", !window.SoundFX.muted);
       });
 
       byId("btn-briefing").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.openBriefing(); });
       byId("mission-pill").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.openBriefing(); });
       byId("btn-close-briefing").addEventListener("click", () => { window.SoundFX.uiClick(); this.closeBriefing(); });
-      byId("btn-deploy").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.radioChirp(); this.closeBriefing(); });
+      byId("btn-deploy").addEventListener("click", () => {
+        window.SoundFX.unlock(); window.SoundFX.radioChirp();
+        this._enterImmersive();
+        this.closeBriefing();
+        this._maybeShowFirstRunTip();
+      });
 
       byId("btn-unlock-all").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.uiClick();
@@ -490,6 +495,40 @@
         this.closePinPicker();
       });
 
+      // v5 menu sheet
+      byId("btn-menu").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.toggleMenu(); });
+      byId("btn-menu-close").addEventListener("click", () => { window.SoundFX.uiClick(); this.closeMenu(); });
+      byId("menu-backdrop").addEventListener("pointerdown", () => this.closeMenu());
+      byId("btn-fullscreen").addEventListener("click", () => { window.SoundFX.uiClick(); this._toggleFullscreen(); });
+      byId("btn-menu-clearpins").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.clearMissionPins();
+        this.closeMenu();
+      });
+      byId("btn-help").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        byId("menu-help").classList.toggle("hidden");
+      });
+      byId("btn-reset").addEventListener("click", () => this.closeMenu());
+      byId("btn-briefing").addEventListener("click", () => this.closeMenu());
+      document.addEventListener("fullscreenchange", () => {
+        const fs = !!document.fullscreenElement;
+        byId("menu-fs-val").textContent = fs ? "EXIT FULL" : "FULLSCREEN";
+        byId("btn-fullscreen").classList.toggle("active", fs);
+        setTimeout(() => this._resizeCanvas(), 120);
+      });
+      const firstGesture = () => { this._lockLandscape(); };
+      window.addEventListener("pointerdown", firstGesture, { once: true, passive: true });
+      window.addEventListener("touchend", firstGesture, { once: true, passive: true });
+
+      this._onOrientationMaybeChanged = () => this._checkOrientation();
+      window.addEventListener("resize", this._onOrientationMaybeChanged);
+      window.addEventListener("orientationchange", this._onOrientationMaybeChanged);
+      this._checkOrientation();
+
+      const stageEl = byId("stage");
+      ["pointerdown", "wheel"].forEach((ev) => stageEl.addEventListener(ev, () => this._wakeCamCluster(), { passive: true }));
+
       byId("btn-exec-1").addEventListener("click", () => this.executeGoCode(1));
       byId("btn-exec-2").addEventListener("click", () => this.executeGoCode(2));
 
@@ -522,7 +561,7 @@
           this.keysHeld.add(k);
         }
         if (e.code === "Space") { e.preventDefault(); this.togglePlay(); }
-        else if (e.key === "Escape") { this.closePinPicker(); this.activeTool = null; this._updateToolButtons(); }
+        else if (e.key === "Escape") { this.closePinPicker(); this.closeMenu(); this.activeTool = null; this._updateToolButtons(); }
         else if (e.key === "1") this.executeGoCode(1);
         else if (e.key === "2") this.executeGoCode(2);
         else if (e.key === "0") this.resetCamera();
@@ -562,8 +601,8 @@
       this.canvas.height = Math.floor(cssH * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const padTop = cssH < 360 ? 22 : 30;
-      const padBot = cssH < 360 ? 32 : 44;
+      const padTop = cssH < 460 ? 38 : 44;
+      const padBot = cssH < 460 ? 58 : 62;
       const availH = Math.max(120, cssH - padTop - padBot);
       const fitScale = Math.min(cssW / WORLD_W, availH / WORLD_H);
       const cx = cssW / 2;
@@ -645,7 +684,7 @@
       const num = pins.length + 1;
       const info = PIN_TYPES[type] || PIN_TYPES.waypoint;
       pins.push({ id: "pin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), type, x: wx, y: wy, num, createdAt: performance.now() });
-      this.spawnCallout(wx, wy - 22, info.label + " #" + num, info.color);
+      this.spawnCallout(wx, wy - 22, info.label + " " + num, info.color);
     }
 
     removePinAtScreen(sx, sy) {
@@ -1037,7 +1076,6 @@
       this._updateToolButtons();
 
       document.getElementById("mission-title-hud").textContent = this.mission.title;
-      document.getElementById("hud-temp").textContent = this.mission.temp;
       document.getElementById("result-modal").classList.add("hidden");
 
       if (!keepBriefingOpen) this._renderBriefing();
@@ -1084,7 +1122,7 @@
     }
 
     spawnCallout(x, y, text, color = "#f3f7fc") {
-      this.callouts.push({ x, y, text, color, age: 0, life: 1.35 });
+      this.callouts.push({ x, y, text, color, age: 0, life: 0.9 });
     }
 
     getOp(id) { return this.operators.find((o) => o.id === id); }
@@ -1405,33 +1443,32 @@
     // --- HUD Rendering ---
     _renderOperatorCards() {
       const container = document.getElementById("operator-cards");
+      const R = 22;
+      const C = 2 * Math.PI * R;
       container.innerHTML = this.operators.map((op) => {
         const sel = op.id === this.selectedOpId ? "selected" : "";
         const down = !op.alive ? "downed" : "";
-        const hpPct = Math.max(0, Math.round((op.hp / op.maxHp) * 100));
-        const hpCls = hpPct > 60 ? "" : hpPct > 30 ? "mid" : "low";
+        const hpPct = Math.max(0, Math.min(1, op.hp / op.maxHp));
+        const hpCol = hpPct > 0.6 ? "#38c96b" : hpPct > 0.3 ? "#f28c28" : "#e03535";
+        const teamCol = op.team === "orange" ? "#f28c28" : "#2589ff";
         const wep = window.WEAPONS[op.weaponId];
+        const gadgets = (op.flash || 0) + (op.c4 || 0) + (op.smoke || 0) + (op.frag || 0) + (op.medkit || 0);
         return `
-          <div class="op-card team-${op.team} ${sel} ${down}" data-op="${op.id}">
-            <div class="op-top">
-              ${getEmblemSvg(op.emblem, op.color)}
-              <div class="op-names">
-                <div class="op-callsign ${op.team}">${op.callsign}</div>
-                <div class="op-role">${op.role}</div>
-              </div>
-            </div>
-            <div class="op-mid">
-              <img class="op-portrait" src="${this.portraits[op.id]}" alt="${op.callsign}" />
-              <div class="op-gear">
-                <div class="op-weapon">${wep.shortName}</div>
-                <div class="op-utils">${op.flash}FL · ${op.c4}C4 · ${op.smoke}SM${op.frag ? " · " + op.frag + "FR" : ""}</div>
-              </div>
-            </div>
-            <div class="op-hp-track"><div class="op-hp-fill ${hpCls}" style="width:${hpPct}%"></div></div>
-          </div>`;
+          <button class="op-chip team-${op.team} ${sel} ${down}" data-op="${op.id}" aria-label="${op.callsign}">
+            <svg class="chip-ring" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="22.4" fill="none" stroke="${teamCol}" stroke-width="2.4"/>
+              <circle cx="24" cy="24" r="19.2" fill="none" stroke="rgba(7,13,21,0.8)" stroke-width="2"/>
+              <circle class="chip-hp" cx="24" cy="24" r="19.2" fill="none" stroke="${hpCol}" stroke-width="2"
+                stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 19.2 * hpPct).toFixed(2)} ${(2 * Math.PI * 19.2).toFixed(2)}"
+                transform="rotate(-90 24 24)" opacity="0.95"/>
+            </svg>
+            <img class="chip-portrait" src="${this.portraits[op.id]}" alt="${op.callsign}" />
+            <span class="chip-badge">${gadgets}</span>
+            <span class="chip-tag"><span class="chip-call">${op.callsign}</span><span class="chip-wep">${wep.shortName}</span></span>
+          </button>`;
       }).join("");
 
-      container.querySelectorAll(".op-card").forEach((card) => {
+      container.querySelectorAll(".op-chip").forEach((card) => {
         card.addEventListener("click", () => {
           window.SoundFX.unlock(); window.SoundFX.uiClick();
           this.selectOperator(card.dataset.op);
@@ -1440,22 +1477,49 @@
     }
 
     _updateToolButtons() {
-      const fragOk = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
-      const medOk = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
-      document.getElementById("tool-frag").classList.toggle("locked-tool", !fragOk);
-      document.getElementById("tool-medkit").classList.toggle("locked-tool", !medOk);
+      const fragUnlocked = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
+      const medUnlocked = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
+      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+      const alive = !!(op && op.alive);
+      // Hide gadget tools the selected operator doesn't carry (no greyed clutter)
+      const counts = {
+        flash: alive ? op.flash || 0 : 0,
+        c4: alive ? op.c4 || 0 : 0,
+        smoke: alive ? op.smoke || 0 : 0,
+        frag: alive && fragUnlocked ? op.frag || 0 : 0,
+        medkit: alive && medUnlocked ? op.medkit || 0 : 0
+      };
+      for (const [tool, n] of Object.entries(counts)) {
+        const btn = document.getElementById("tool-" + tool);
+        if (!btn) continue;
+        btn.classList.toggle("unavailable", n <= 0);
+        btn.classList.remove("locked-tool");
+        const c = btn.querySelector(".tool-count");
+        if (c) { c.textContent = String(n); c.classList.toggle("show", n > 0); }
+        if (n <= 0 && this.activeTool === tool) this.activeTool = null;
+      }
 
       document.querySelectorAll(".tool-btn[data-tool]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tool === this.activeTool);
       });
-      const bt = document.getElementById("planning-banner-text");
-      if (this.activeTool === "flash") bt.textContent = "TAP TARGET TO QUEUE FLASHBANG THROW ARC";
-      else if (this.activeTool === "smoke") bt.textContent = "TAP TARGET TO QUEUE SMOKE SCREEN";
-      else if (this.activeTool === "frag") bt.textContent = "TAP TARGET TO QUEUE FRAG GRENADE (WATCH HOSTAGES!)";
-      else if (this.activeTool === "c4") bt.textContent = "TAP ANY CLOSED DOOR TO ARM C4 BREACH CHARGE";
-      else if (this.activeTool === "pin") bt.textContent = "TAP ANYWHERE ON MAP TO PLACE A TACTICAL PIN";
-      else if (this.paused) bt.textContent = "DRAG FROM ANY OPERATOR TO DRAW BREACH PATH · TAP GO TO EXECUTE";
-      else bt.textContent = "RAID IN PROGRESS · PAUSE ANYTIME TO ADAPT BREACH PLAN";
+
+      // Transient tool hint (replaces the old permanent banner)
+      const hints = {
+        flash: "TAP TARGET TO THROW FLASHBANG",
+        smoke: "TAP TARGET TO THROW SMOKE",
+        frag: "TAP TARGET TO THROW FRAG",
+        c4: "TAP A CLOSED DOOR TO ARM C4",
+        pin: "TAP THE MAP TO PLACE A PIN"
+      };
+      if (this.activeTool && hints[this.activeTool]) {
+        if (this._hintTool !== this.activeTool) {
+          this._hintTool = this.activeTool;
+          this._showTip(hints[this.activeTool], 2600, true);
+        }
+      } else if (this._hintTool) {
+        this._hintTool = null;
+        this._hideTip();
+      }
     }
 
     _updateGoCodeButtons() {
@@ -1467,11 +1531,9 @@
 
     _updateHud() {
       const btnPlay = document.getElementById("btn-play");
-      const banner = document.getElementById("planning-banner");
       document.getElementById("btn-play-icon").textContent = this.paused ? "▶" : "⏸";
       document.getElementById("btn-play-label").textContent = this.paused ? "GO" : "PAUSE";
       btnPlay.classList.toggle("running", !this.paused);
-      banner.classList.toggle("live", !this.paused);
 
       this._updateToolButtons();
       this._updateGoCodeButtons();
@@ -1481,7 +1543,6 @@
       document.getElementById("hud-timer").textContent =
         String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
 
-      // Bomb countdown HUD pill
       const activeBomb = this.mission.bombs.find((b) => !b.defused);
       const bombPill = document.getElementById("hud-bomb");
       if (activeBomb) {
@@ -1491,13 +1552,12 @@
         bombPill.classList.add("hidden");
       }
 
-      // Objective progress
+      // Objective progress pill
       const aliveEn = this.enemies.filter((e) => e.alive).length;
       const totalEn = this.enemies.length;
       const killed = totalEn - aliveEn;
-      document.getElementById("obj-primary").textContent = this.mission.objectivePrimary;
       const parts = [];
-      if (this.mission.bombs.length) {
+      if (this.mission.bombs.length && !activeBomb) {
         const def = this.mission.bombs.filter((b) => b.defused).length;
         parts.push(`BOMB ${def}/${this.mission.bombs.length}`);
       }
@@ -1510,7 +1570,119 @@
         parts.push(`INTEL ${sec}/${this.mission.intel.length}`);
       }
       parts.push(`HOSTILES ${killed}/${totalEn}`);
-      document.getElementById("obj-secondary").textContent = parts.join(" · ");
+      const pill = document.getElementById("hud-objective");
+      const txt = parts.join(" · ");
+      if (pill.textContent !== txt) pill.textContent = txt;
+      pill.title = this.mission.objectivePrimary;
+
+      const fogVal = document.getElementById("menu-fog-val");
+      if (fogVal) fogVal.textContent = this.fogEnabled ? "ON" : "OFF";
+    }
+
+    // --- v5 UI helpers: menu, tips, fullscreen, orientation ---
+    toggleMenu(force) {
+      const open = force != null ? force : document.getElementById("menu-sheet").classList.contains("hidden");
+      document.getElementById("menu-sheet").classList.toggle("hidden", !open);
+      document.getElementById("menu-backdrop").classList.toggle("hidden", !open);
+      document.getElementById("btn-menu").setAttribute("aria-expanded", open ? "true" : "false");
+      document.getElementById("btn-menu").classList.toggle("active", open);
+      if (!open) document.getElementById("menu-help").classList.add("hidden");
+    }
+
+    closeMenu() { this.toggleMenu(false); }
+
+    _showTip(text, ms = 4000, toolHint = false) {
+      const tip = document.getElementById("tip-toast");
+      document.getElementById("tip-toast-text").textContent = text;
+      tip.classList.toggle("tool-hint", toolHint);
+      tip.classList.remove("hidden", "fading");
+      clearTimeout(this._tipTimer);
+      clearTimeout(this._tipFadeTimer);
+      this._tipTimer = setTimeout(() => {
+        tip.classList.add("fading");
+        this._tipFadeTimer = setTimeout(() => tip.classList.add("hidden"), 480);
+      }, ms);
+    }
+
+    _hideTip() {
+      const tip = document.getElementById("tip-toast");
+      clearTimeout(this._tipTimer);
+      clearTimeout(this._tipFadeTimer);
+      tip.classList.add("hidden");
+      tip.classList.remove("fading");
+    }
+
+    _maybeShowFirstRunTip() {
+      let seen = false;
+      try { seen = localStorage.getItem("bm_tip_v5") === "1"; } catch {}
+      if (seen) return;
+      try { localStorage.setItem("bm_tip_v5", "1"); } catch {}
+      this._showTip("DRAG FROM AN OPERATOR TO DRAW A PATH · PINCH TO ZOOM · LONG-PRESS TO PIN", 5200, false);
+    }
+
+    _lockLandscape() {
+      try {
+        const o = screen.orientation;
+        if (o && o.lock) {
+          const p = o.lock("landscape");
+          if (p && p.catch) p.catch(() => {});
+        }
+      } catch {}
+    }
+
+    _enterImmersive() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          const p = el.requestFullscreen({ navigationUI: "hide" });
+          if (p && p.then) p.then(() => this._lockLandscape()).catch(() => {});
+          else this._lockLandscape();
+        } else {
+          this._lockLandscape();
+        }
+      } catch {}
+    }
+
+    _toggleFullscreen() {
+      try {
+        if (document.fullscreenElement) {
+          const p = document.exitFullscreen();
+          if (p && p.catch) p.catch(() => {});
+        } else {
+          this._enterImmersive();
+        }
+      } catch {}
+    }
+
+    _checkOrientation() {
+      const portrait = window.innerHeight > window.innerWidth;
+      const phoneSized = Math.min(window.innerWidth, window.innerHeight) <= 600;
+      const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      const block = portrait && (phoneSized || coarse);
+      const ov = document.getElementById("rotate-overlay");
+      if (block === !!this.portraitBlocked) { if (ov) ov.classList.toggle("hidden", !block); return; }
+      this.portraitBlocked = block;
+      if (ov) ov.classList.toggle("hidden", !block);
+      if (block) {
+        this._portraitWasRunning = !this.paused && this.missionState === "running";
+        if (this._portraitWasRunning) this.paused = true;
+        this.closeMenu();
+        this._clearLongPress && this._clearLongPress();
+        if (this.operators) this._updateHud();
+      } else {
+        if (this._portraitWasRunning && this.missionState === "running") this.paused = false;
+        this._portraitWasRunning = false;
+        if (this.operators) this._updateHud();
+      }
+      setTimeout(() => this._resizeCanvas(), 60);
+    }
+
+    _wakeCamCluster() {
+      const cc = document.getElementById("cam-controls");
+      if (!cc) return;
+      cc.classList.remove("idle");
+      clearTimeout(this._camIdleTimer);
+      this._camIdleTimer = setTimeout(() => cc.classList.add("idle"), 2200);
     }
 
     // --- Line of Sight & Raycasting ---
@@ -1574,7 +1746,9 @@
       const rawDt = Math.min(frameMs / 1000, 0.05);
       this._lastTime = now;
 
-      if (!this.paused && this.missionState === "running") {
+      if (this.portraitBlocked) {
+        if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - rawDt);
+      } else if (!this.paused && this.missionState === "running") {
         if (this.hitstopTimer > 0) {
           this.hitstopTimer = Math.max(0, this.hitstopTimer - rawDt);
         } else {
@@ -2484,16 +2658,16 @@
       if (!isPreview) {
         for (const co of this.callouts) {
           const p = co.age / co.life;
-          const alpha = p < 0.75 ? 1 : (1 - p) / 0.25;
-          const cy = co.y - p * 22;
+          const alpha = p < 0.55 ? 1 : (1 - p) / 0.45;
+          const cy = co.y - p * 16;
           ctx.save();
           ctx.globalAlpha = clamp(alpha, 0, 1);
-          ctx.font = "900 10.5px sans-serif";
-          const tw = ctx.measureText(co.text).width + 14;
-          ctx.fillStyle = "rgba(10, 17, 26, 0.9)";
+          ctx.font = "900 9px sans-serif";
+          const tw = ctx.measureText(co.text).width + 11;
+          ctx.fillStyle = "rgba(10, 17, 26, 0.86)";
           ctx.strokeStyle = co.color;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(co.x - tw / 2, cy - 9, tw, 18, 4); ctx.fill(); ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(co.x - tw / 2, cy - 7.5, tw, 15, 4); ctx.fill(); ctx.stroke();
           ctx.fillStyle = co.color;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(co.text, co.x, cy + 0.5);
@@ -2757,10 +2931,10 @@
 
         // Numbered badge
         ctx.fillStyle = info.color;
-        ctx.beginPath(); ctx.arc(10, -30, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, -30, 5.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#091019";
-        ctx.font = "900 8.5px sans-serif";
-        ctx.fillText(String(pin.num), 10, -29.5);
+        ctx.font = "900 7.5px sans-serif";
+        ctx.fillText(String(pin.num), 10, -29.6);
 
         ctx.restore();
       }

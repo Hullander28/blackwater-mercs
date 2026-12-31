@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0a111a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Blackwater Mercs — Contract Ops</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
@@ -13,95 +14,82 @@
 </head>
 <body>
   <div id="app">
-    <!-- TOP TACTICAL HUD BAR -->
-    <header id="top-bar">
-      <div class="brand">
-        <svg class="brand-emblem" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M16 3C16 3 7 13.5 7 20.5C7 25.5 11 29 16 29C21 29 25 25.5 25 20.5C25 13.5 16 3 16 3Z" fill="#e8eef6"/>
-          <path d="M16 9.5C16 9.5 11.2 16 11.2 20.3C11.2 23 13.3 25 16 25C18.7 25 20.8 23 20.8 20.3C20.8 16 16 9.5 16 9.5Z" fill="#0a111a"/>
-          <path d="M16 14.5C16 14.5 13.6 18 13.6 20.3C13.6 21.7 14.7 22.8 16 22.8C17.3 22.8 18.4 21.7 18.4 20.3C18.4 18 16 14.5 16 14.5Z" fill="#e8eef6"/>
-        </svg>
-        <div class="brand-text">
-          <div class="brand-title">BLACKWATER MERCS</div>
-          <div class="brand-sub">CONTRACT OPS</div>
-        </div>
-      </div>
-
-      <div class="mission-pill" id="mission-pill" title="Open Campaign &amp; Armory">
-        <span class="pill-diamond">◆</span>
-        <span id="mission-title-hud">COMPOUND RAID</span>
-        <span class="pill-diamond">◆</span>
-      </div>
-
-      <div class="top-controls">
-        <div id="hud-bomb" class="bomb-pill hidden">💣 <span id="hud-bomb-time">75s</span></div>
-        <div class="telemetry">
-          <span class="tel-item"><svg class="tel-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.5v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="hud-timer">00:00</span></span>
-          <span class="tel-item tel-temp"><svg class="tel-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2v2.2M10 15.8V18M2 10h2.2M15.8 10H18M4.3 4.3l1.6 1.6M14.1 14.1l1.6 1.6M15.7 4.3l-1.6 1.6M5.9 14.1l-1.6 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="hud-temp">32°C</span></span>
-        </div>
-        <button id="btn-play" class="hud-btn hud-btn-go" title="Execute / Pause (Space)">
-          <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">GO</span>
-        </button>
-        <button id="btn-speed" class="hud-btn" title="Toggle 2x Speed">1x</button>
-        <button id="btn-fog" class="hud-btn active" title="Toggle Dynamic Fog of War (V)">FOG</button>
-        <button id="btn-reset" class="hud-btn" title="Reset Mission (R)">↺</button>
-        <button id="btn-mute" class="hud-btn" title="Toggle Audio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
-        <button id="btn-briefing" class="hud-btn" title="Campaign &amp; Armory">⚙</button>
-      </div>
-    </header>
-
-    <!-- MAIN BATTLEFIELD CANVAS STAGE -->
+    <!-- FULL-SCREEN BATTLEFIELD (HUD floats over it) -->
     <main id="stage">
       <canvas id="gameCanvas"></canvas>
 
-      <!-- Subtle floating status / planning prompt -->
-      <div id="planning-banner" class="planning-banner">
-        <span class="banner-dot"></span>
-        <span id="planning-banner-text">DRAG FROM ANY OPERATOR TO DRAW BREACH PATH · TAP GO TO EXECUTE</span>
+      <!-- SLIM TOP OVERLAY BAR -->
+      <header id="top-bar">
+        <div class="top-left">
+          <button class="mission-pill" id="mission-pill" title="Campaign &amp; Armory">
+            <span class="pill-diamond">◆</span>
+            <span id="mission-title-hud">COMPOUND RAID</span>
+          </button>
+        </div>
+        <div class="top-center">
+          <span class="tel-item"><svg class="tel-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.5v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="hud-timer">00:00</span></span>
+          <span id="hud-objective" class="obj-pill" title="Objective progress">HOSTILES 0/7</span>
+          <span id="hud-bomb" class="bomb-pill hidden">💣 <span id="hud-bomb-time">75s</span></span>
+        </div>
+        <div class="top-controls">
+          <button id="btn-play" class="hud-btn hud-btn-go" title="Execute / Pause (Space)">
+            <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">GO</span>
+          </button>
+          <button id="btn-menu" class="hud-btn hud-btn-menu" title="Menu" aria-label="Menu" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- One-time first-run tip / transient tool hint -->
+      <div id="tip-toast" class="tip-toast hidden" role="status">
+        <span id="tip-toast-text">Drag from an operator to draw a path · tap GO</span>
       </div>
 
-      <!-- Floating Tactical Tool Strip -->
+      <!-- Compact contextual tool bar -->
       <div id="tool-strip" class="tool-strip" aria-label="Tactical Tools">
-        <button class="tool-btn" data-tool="flash" id="tool-flash" title="Queue Flashbang Throw (F)">
-          <span class="tool-ic">⚡</span><span class="tool-tx">FLASH</span>
+        <button class="tool-btn" data-tool="flash" id="tool-flash" title="Queue Flashbang Throw (F)" aria-label="Flashbang">
+          <span class="tool-ic">⚡</span><span class="tool-tx">FLASH</span><span class="tool-count"></span>
         </button>
-        <button class="tool-btn" data-tool="c4" id="tool-c4" title="Place Door C4 Charge (C)">
-          <span class="tool-ic">💥</span><span class="tool-tx">C4</span>
+        <button class="tool-btn" data-tool="c4" id="tool-c4" title="Place Door C4 Charge (C)" aria-label="C4">
+          <span class="tool-ic">💥</span><span class="tool-tx">C4</span><span class="tool-count"></span>
         </button>
-        <button class="tool-btn" data-tool="smoke" id="tool-smoke" title="Queue Smoke Grenade (S)">
-          <span class="tool-ic">☁</span><span class="tool-tx">SMOKE</span>
+        <button class="tool-btn" data-tool="smoke" id="tool-smoke" title="Queue Smoke Grenade" aria-label="Smoke">
+          <span class="tool-ic">☁</span><span class="tool-tx">SMOKE</span><span class="tool-count"></span>
         </button>
-        <button class="tool-btn" data-tool="frag" id="tool-frag" title="Queue Frag Grenade (G)">
-          <span class="tool-ic">💣</span><span class="tool-tx">FRAG</span>
+        <button class="tool-btn" data-tool="frag" id="tool-frag" title="Queue Frag Grenade (G)" aria-label="Frag">
+          <span class="tool-ic">💣</span><span class="tool-tx">FRAG</span><span class="tool-count"></span>
         </button>
-        <button class="tool-btn" data-tool="medkit" id="tool-medkit" title="Use Medkit +45 HP (M)">
-          <span class="tool-ic">✚</span><span class="tool-tx">HEAL</span>
+        <button class="tool-btn" data-tool="medkit" id="tool-medkit" title="Use Medkit +45 HP (M)" aria-label="Heal">
+          <span class="tool-ic">✚</span><span class="tool-tx">HEAL</span><span class="tool-count"></span>
         </button>
-        <button class="tool-btn" data-tool="pin" id="tool-pin" title="Place Tactical Pin (P or Right-Click / Long-Press)">
+        <div class="tool-sep"></div>
+        <button class="tool-btn" data-tool="pin" id="tool-pin" title="Place Tactical Pin (P or Right-Click / Long-Press)" aria-label="Pin">
           <span class="tool-ic">📍</span><span class="tool-tx">PIN</span>
         </button>
-        <div class="tool-sep"></div>
-        <button class="tool-btn tool-sync" data-tool="sync1" id="tool-sync1" title="Place Go-Code 1 Hold Badge">
+        <button class="tool-btn tool-sync" data-tool="sync1" id="tool-sync1" title="Place Go-Code 1 Hold Badge" aria-label="Sync 1">
           <span class="sync-badge sync-blue">1</span><span class="tool-tx">SYNC</span>
         </button>
-        <button class="tool-btn tool-sync" data-tool="sync2" id="tool-sync2" title="Place Go-Code 2 Hold Badge">
+        <button class="tool-btn tool-sync" data-tool="sync2" id="tool-sync2" title="Place Go-Code 2 Hold Badge" aria-label="Sync 2">
           <span class="sync-badge sync-orange">2</span><span class="tool-tx">SYNC</span>
         </button>
-        <div class="tool-sep"></div>
-        <button class="tool-btn tool-action" id="btn-autoplan" title="Draw Smart Breach Plan (A)">
+        <button class="tool-btn tool-action" id="btn-autoplan" title="Draw Smart Breach Plan" aria-label="Auto plan">
           <span class="tool-ic">✦</span><span class="tool-tx">AUTO</span>
         </button>
-        <button class="tool-btn tool-action" id="btn-undopath" title="Undo Last Path Segment (Z)">
-          <span class="tool-ic">↶</span><span class="tool-tx">UNDO</span>
-        </button>
-        <button class="tool-btn tool-action" id="btn-clearpath" title="Clear Selected Operator Path">
-          <span class="tool-ic">✕</span><span class="tool-tx">CLEAR</span>
-        </button>
+        <div class="tool-sep"></div>
+        <div class="tool-group" aria-label="Undo and Clear">
+          <button class="tool-btn tool-action" id="btn-undopath" title="Undo Last Path (Z)" aria-label="Undo">
+            <span class="tool-ic">↶</span><span class="tool-tx">UNDO</span>
+          </button>
+          <button class="tool-btn tool-action" id="btn-clearpath" title="Clear Selected Operator Path" aria-label="Clear path">
+            <span class="tool-ic">✕</span><span class="tool-tx">CLEAR</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Screen-Space Tactical Camera Controls (Unrotated) -->
-      <div id="cam-controls" class="cam-controls" aria-label="Camera Controls">
-        <button id="cam-compass" class="cam-btn cam-compass" title="Compass North · Tap to Reset Rotation">
+      <!-- Minimal Camera Cluster: compass + fit -->
+      <div id="cam-controls" class="cam-controls idle" aria-label="Camera Controls">
+        <button id="cam-compass" class="cam-btn cam-compass" title="Compass North · Tap to Reset Rotation" aria-label="Compass, tap to reset rotation">
           <svg id="compass-needle" class="compass-svg" viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="11.5" fill="none" stroke="#355173" stroke-width="1.4"/>
             <polygon points="14,4 17,14 14,12 11,14" fill="#ff4d4d"/>
@@ -109,17 +97,14 @@
             <text x="14" y="10.5" text-anchor="middle" fill="#fff" font-size="5.5" font-weight="900">N</text>
           </svg>
         </button>
-        <button id="cam-zoom-in" class="cam-btn" title="Zoom In (+)">+</button>
-        <button id="cam-zoom-out" class="cam-btn" title="Zoom Out (−)">−</button>
-        <button id="cam-reset" class="cam-btn" title="Recenter &amp; Fit Map (0)">⛶</button>
-        <button id="cam-follow" class="cam-btn" title="Follow Selected Operator">◎</button>
+        <button id="cam-reset" class="cam-btn" title="Recenter &amp; Fit Map (0)" aria-label="Fit map">⛶</button>
       </div>
 
       <!-- Tactical Pin Picker Popover -->
       <div id="pin-picker" class="pin-picker hidden" role="dialog" aria-label="Place Tactical Pin">
         <div class="pin-picker-header">
           <span>PLACE PIN</span>
-          <button id="pin-picker-close" class="pin-x-btn" title="Close">✕</button>
+          <button id="pin-picker-close" class="pin-x-btn" title="Close" aria-label="Close">✕</button>
         </div>
         <div class="pin-picker-grid">
           <button class="pin-opt pin-enemy" data-pintype="enemy"><span>⚠</span>ENEMY</button>
@@ -131,35 +116,44 @@
         </div>
       </div>
 
-      <!-- Live Go-Code Trigger Buttons -->
+      <!-- Live Go-Code Trigger Buttons (only while operators wait at a sync point) -->
       <div id="gocode-bar" class="gocode-bar">
         <button id="btn-exec-1" class="gocode-btn gocode-1 hidden" title="Execute Go-Code 1 (Key 1)">
-          <span class="gc-num">1</span> EXEC BREACH 1
+          <span class="gc-num">1</span> EXEC
         </button>
         <button id="btn-exec-2" class="gocode-btn gocode-2 hidden" title="Execute Go-Code 2 (Key 2)">
-          <span class="gc-num">2</span> EXEC BREACH 2
+          <span class="gc-num">2</span> EXEC
         </button>
       </div>
-    </main>
 
-    <!-- BOTTOM TACTICAL DOCK -->
-    <footer id="bottom-dock">
-      <div id="operator-cards" class="operator-cards"></div>
-      <div id="objective-panel" class="objective-panel">
-        <div class="obj-header">OBJECTIVE</div>
-        <div class="obj-body">
-          <svg class="obj-crosshair" viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
-            <circle cx="18" cy="18" r="3" fill="currentColor"/>
-            <path d="M18 3v6M18 27v6M3 18h6M27 18h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <div class="obj-lines">
-            <div id="obj-primary" class="obj-primary">CLEAR COMPOUND</div>
-            <div id="obj-secondary" class="obj-secondary">NEUTRALIZE HOSTILES (0/7)</div>
-          </div>
+      <!-- Compact operator chips -->
+      <div id="operator-cards" class="operator-chips" aria-label="Operators"></div>
+
+      <!-- ⋯ MENU SHEET -->
+      <div id="menu-backdrop" class="menu-backdrop hidden"></div>
+      <aside id="menu-sheet" class="menu-sheet hidden" role="dialog" aria-label="Game menu">
+        <div class="menu-head">
+          <span class="menu-title">MENU</span>
+          <button id="btn-menu-close" class="menu-close" aria-label="Close menu">✕</button>
         </div>
-      </div>
-    </footer>
+        <div class="menu-grid">
+          <button id="btn-speed" class="menu-item" title="Toggle 2x Speed"><span class="mi-ic" id="menu-speed-val">1x</span><span class="mi-tx">SPEED</span></button>
+          <button id="btn-fog" class="menu-item active" title="Toggle Dynamic Fog of War (V)"><span class="mi-ic">FOG</span><span class="mi-tx" id="menu-fog-val">ON</span></button>
+          <button id="btn-mute" class="menu-item" title="Toggle Audio"><span class="mi-ic" id="menu-sound-ic">♪</span><span class="mi-tx" id="menu-sound-val">SOUND ON</span></button>
+          <button id="btn-fullscreen" class="menu-item" title="Toggle Fullscreen"><span class="mi-ic">⛶</span><span class="mi-tx" id="menu-fs-val">FULLSCREEN</span></button>
+          <button id="cam-zoom-in" class="menu-item" title="Zoom In (+)"><span class="mi-ic">+</span><span class="mi-tx">ZOOM IN</span></button>
+          <button id="cam-zoom-out" class="menu-item" title="Zoom Out (−)"><span class="mi-ic">−</span><span class="mi-tx">ZOOM OUT</span></button>
+          <button id="cam-follow" class="menu-item" title="Follow Selected Operator"><span class="mi-ic">◎</span><span class="mi-tx">FOLLOW</span></button>
+          <button id="btn-menu-clearpins" class="menu-item" title="Clear All Tactical Pins"><span class="mi-ic">📍</span><span class="mi-tx">CLEAR PINS</span></button>
+          <button id="btn-reset" class="menu-item" title="Reset Mission (R)"><span class="mi-ic">↺</span><span class="mi-tx">RESTART</span></button>
+          <button id="btn-briefing" class="menu-item" title="Campaign &amp; Armory"><span class="mi-ic">⚙</span><span class="mi-tx">LOADOUT</span></button>
+          <button id="btn-help" class="menu-item" title="Show Controls"><span class="mi-ic">?</span><span class="mi-tx">HELP</span></button>
+        </div>
+        <div id="menu-help" class="menu-help hidden">
+          <b>Plan:</b> drag from an operator to draw a path. <b>Camera:</b> pinch to zoom, twist two fingers to rotate, drag two fingers to pan. <b>Pins:</b> long-press the map or use PIN. Tap a pin to remove it.
+        </div>
+      </aside>
+    </main>
   </div>
 
   <!-- CAMPAIGN BRIEFING & EXPANDED ARMORY MODAL -->
@@ -173,9 +167,10 @@
           </svg>
           <div class="brand-text">
             <div class="brand-title">BLACKWATER MERCS</div>
+            <div class="brand-sub">CONTRACT OPS</div>
           </div>
         </div>
-        <div class="mission-pill">
+        <div class="mission-pill static-pill">
           <span class="pill-diamond">◆</span>
           <span>CAMPAIGN &amp; ARMORY</span>
           <span class="pill-diamond">◆</span>
@@ -183,14 +178,14 @@
         <div class="briefing-top-right">
           <div class="cash-pill" id="briefing-cash" title="Contract Cash">$0</div>
           <button id="btn-unlock-all" class="sandbox-btn" title="Sandbox: Unlock All 8 Contracts">UNLOCK ALL</button>
-          <button id="btn-close-briefing" class="hud-btn" title="Close Briefing">✕</button>
+          <button id="btn-close-briefing" class="hud-btn" title="Close Briefing" aria-label="Close briefing">✕</button>
         </div>
       </div>
 
       <div class="briefing-body">
         <!-- Left Pane: 8-Mission Campaign Selector & Live Tactical Preview -->
         <div class="briefing-left">
-          <div class="section-label">SELECT CONTRACT (8 MISSIONS)</div>
+          <div class="section-label">SELECT CONTRACT</div>
           <div class="campaign-grid" id="campaign-grid"></div>
 
           <div class="preview-frame">
@@ -199,27 +194,25 @@
           </div>
 
           <p id="briefing-desc" class="briefing-desc"></p>
-
-          <div class="briefing-op-bar">
-            <span class="op-bar-label">OPERATOR:</span>
-            <div id="briefing-op-tabs" class="briefing-op-tabs"></div>
-          </div>
         </div>
 
         <!-- Right Pane: Expanded Armory (Weapons + Utilities + Squad Upgrades) -->
         <div class="briefing-right">
-          <div class="section-label">PRIMARY WEAPONS <span class="sec-hint">(TAP TO BUY OR EQUIP)</span></div>
+          <div class="armory-head">
+            <div class="section-label">ARMORY <span class="sec-hint">· TAP TO EQUIP</span></div>
+            <div class="briefing-op-bar">
+              <div id="briefing-op-tabs" class="briefing-op-tabs"></div>
+            </div>
+          </div>
           <div class="weapon-grid" id="weapon-grid"></div>
 
-          <div class="section-label">TACTICAL UTILITIES</div>
           <div class="util-grid" id="util-grid"></div>
 
-          <div class="section-label">SQUAD UPGRADES</div>
           <div class="upgrade-strip" id="upgrade-strip"></div>
 
           <div class="briefing-footer">
             <div id="loadout-summary" class="loadout-summary"></div>
-            <button id="btn-deploy" class="deploy-btn">▶ DEPLOY / START RAID</button>
+            <button id="btn-deploy" class="deploy-btn">▶ DEPLOY</button>
           </div>
         </div>
       </div>
@@ -237,9 +230,25 @@
       <div class="result-actions">
         <button id="btn-res-replay" class="res-btn">↺ REPLAY</button>
         <button id="btn-res-loadout" class="res-btn">⚙ ARMORY</button>
-        <button id="btn-res-next" class="res-btn res-btn-primary">NEXT CONTRACT ▶</button>
+        <button id="btn-res-next" class="res-btn res-btn-primary">NEXT ▶</button>
       </div>
     </div>
+  </div>
+
+  <!-- PORTRAIT: ROTATE YOUR PHONE -->
+  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-label="Rotate your phone">
+    <svg class="rotate-icon" viewBox="0 0 96 96" aria-hidden="true">
+      <rect x="34" y="12" width="28" height="52" rx="5" fill="none" stroke="#9cb4cf" stroke-width="3"/>
+      <circle cx="48" cy="58" r="2" fill="#9cb4cf"/>
+      <g class="rotate-phone-land">
+        <rect x="22" y="40" width="52" height="28" rx="5" fill="#132033" stroke="#e6a845" stroke-width="3"/>
+        <circle cx="68" cy="54" r="2" fill="#e6a845"/>
+      </g>
+      <path d="M20 30a34 34 0 0 1 22-16" fill="none" stroke="#2589ff" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M40 8l6 6-8 3z" fill="#2589ff"/>
+    </svg>
+    <div class="rotate-title">ROTATE YOUR PHONE</div>
+    <div class="rotate-sub">Blackwater Mercs plays in landscape</div>
   </div>
 
   <script src="audio.js"></script>
