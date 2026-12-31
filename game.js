@@ -373,7 +373,8 @@
       byId("btn-speed").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.uiClick();
         this.speed = this.speed === 1 ? 2 : 1;
-        byId("menu-speed-val").textContent = this.speed + "x";
+        byId("seg-normal").classList.toggle("on", this.speed === 1);
+        byId("seg-fast").classList.toggle("on", this.speed === 2);
         byId("btn-speed").classList.toggle("active", this.speed === 2);
       });
 
@@ -381,6 +382,7 @@
         window.SoundFX.unlock(); window.SoundFX.uiClick();
         this.fogEnabled = !this.fogEnabled;
         byId("btn-fog").classList.toggle("active", this.fogEnabled);
+        byId("sw-fog").classList.toggle("on", this.fogEnabled);
       });
 
       byId("btn-reset").addEventListener("click", () => {
@@ -390,9 +392,7 @@
 
       byId("btn-mute").addEventListener("click", () => {
         window.SoundFX.setMuted(!window.SoundFX.muted);
-        byId("menu-sound-val").textContent = window.SoundFX.muted ? "SOUND OFF" : "SOUND ON";
-        byId("menu-sound-ic").textContent = window.SoundFX.muted ? "✕" : "♪";
-        byId("btn-mute").classList.toggle("active", !window.SoundFX.muted);
+        byId("sw-sound").classList.toggle("on", !window.SoundFX.muted);
       });
 
       byId("btn-briefing").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.openBriefing(); });
@@ -402,7 +402,7 @@
         window.SoundFX.unlock(); window.SoundFX.radioChirp();
         this._enterImmersive();
         this.closeBriefing();
-        this._maybeShowFirstRunTip();
+        this._maybeStartCoach();
       });
 
       byId("btn-unlock-all").addEventListener("click", () => {
@@ -410,28 +410,6 @@
         this.progress.sandboxAll = !this.progress.sandboxAll;
         this._saveProgress();
         this._renderBriefing();
-      });
-
-      // Tactical tool buttons
-      document.querySelectorAll(".tool-btn[data-tool]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          window.SoundFX.unlock(); window.SoundFX.uiClick();
-          const tool = btn.dataset.tool;
-          if (tool === "sync1" || tool === "sync2") {
-            this.placeSyncBadge(tool === "sync1" ? 1 : 2);
-            return;
-          }
-          if (tool === "medkit") {
-            this._useMedkitOnSelected();
-            return;
-          }
-          if (tool === "frag" && !this.progress.unlockedGear.includes("FRAG") && !this.progress.sandboxAll) {
-            this.spawnCallout(WORLD_W / 2, 120, "UNLOCK FRAG IN ARMORY ($300)", "#ffd37a");
-            return;
-          }
-          this.activeTool = this.activeTool === tool ? null : tool;
-          this._updateToolButtons();
-        });
       });
 
       byId("btn-autoplan").addEventListener("click", () => {
@@ -444,26 +422,48 @@
         this.undoLastPath();
       });
 
-      byId("btn-clearpath").addEventListener("click", () => {
+      byId("btn-clear-all").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.uiClick();
-        const op = this.getOp(this.selectedOpId);
-        if (op) {
+        for (const op of this.operators) {
           this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
           op.path = [];
           op.holdingSync = null;
-          this.queuedThrows = this.queuedThrows.filter((t) => t.opId !== op.id);
         }
+        this.queuedThrows = [];
+        this.closeMenu();
       });
+      byId("arm-cancel").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.activeTool = null;
+        this._updateToolButtons();
+      });
+      document.querySelectorAll(".sync-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.SoundFX.unlock(); window.SoundFX.uiClick();
+          this._applySyncChoice(Number(btn.dataset.sync));
+        });
+      });
+      byId("btn-menu-resume").addEventListener("click", () => { window.SoundFX.uiClick(); this.closeMenu(); });
+      byId("btn-quit").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.closeMenu();
+        this.loadMission(this.missionIdx, false);
+        this.openBriefing();
+      });
+      byId("btn-howto-back").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        byId("menu-howto").classList.add("hidden");
+        byId("menu-main").classList.remove("hidden");
+      });
+      byId("btn-replay-coach").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.closeMenu();
+        this._startCoach();
+      });
+      byId("coach-next").addEventListener("click", () => { window.SoundFX.uiClick(); this._coachNext(); });
+      byId("coach-skip").addEventListener("click", () => { window.SoundFX.uiClick(); this._endCoach(); });
 
       // Camera HUD Controls
-      byId("cam-zoom-in").addEventListener("click", () => {
-        window.SoundFX.uiClick();
-        this.camTarget.zoom = clamp(this.camTarget.zoom * 1.32, MIN_ZOOM, MAX_ZOOM);
-      });
-      byId("cam-zoom-out").addEventListener("click", () => {
-        window.SoundFX.uiClick();
-        this.camTarget.zoom = clamp(this.camTarget.zoom / 1.32, MIN_ZOOM, MAX_ZOOM);
-      });
       byId("cam-compass").addEventListener("click", () => {
         window.SoundFX.uiClick();
         this.camTarget.angle = 0;
@@ -472,12 +472,6 @@
         window.SoundFX.uiClick();
         this.resetCamera();
       });
-      byId("cam-follow").addEventListener("click", () => {
-        window.SoundFX.uiClick();
-        this.followSelected = !this.followSelected;
-        byId("cam-follow").classList.toggle("active", this.followSelected);
-      });
-
       // Pin Picker Controls
       byId("pin-picker-close").addEventListener("click", () => this.closePinPicker());
       document.querySelectorAll(".pin-opt[data-pintype]").forEach((btn) => {
@@ -497,9 +491,7 @@
 
       // v5 menu sheet
       byId("btn-menu").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.toggleMenu(); });
-      byId("btn-menu-close").addEventListener("click", () => { window.SoundFX.uiClick(); this.closeMenu(); });
       byId("menu-backdrop").addEventListener("pointerdown", () => this.closeMenu());
-      byId("btn-fullscreen").addEventListener("click", () => { window.SoundFX.uiClick(); this._toggleFullscreen(); });
       byId("btn-menu-clearpins").addEventListener("click", () => {
         window.SoundFX.uiClick();
         this.clearMissionPins();
@@ -507,14 +499,12 @@
       });
       byId("btn-help").addEventListener("click", () => {
         window.SoundFX.uiClick();
-        byId("menu-help").classList.toggle("hidden");
+        byId("menu-main").classList.add("hidden");
+        byId("menu-howto").classList.remove("hidden");
       });
       byId("btn-reset").addEventListener("click", () => this.closeMenu());
       byId("btn-briefing").addEventListener("click", () => this.closeMenu());
       document.addEventListener("fullscreenchange", () => {
-        const fs = !!document.fullscreenElement;
-        byId("menu-fs-val").textContent = fs ? "EXIT FULL" : "FULLSCREEN";
-        byId("btn-fullscreen").classList.toggle("active", fs);
         setTimeout(() => this._resizeCanvas(), 120);
       });
       const firstGesture = () => { this._lockLandscape(); };
@@ -761,6 +751,7 @@
         // 2+ fingers: switch immediately to pinch-zoom / twist-rotate / two-finger pan!
         if (this.activePointers.size >= 2) {
           this._clearLongPress();
+          this.pendingGesture = null;
           this.drawingOpId = null;
           this.panningPointerId = null;
           this.wasMultiTouch = true;
@@ -824,12 +815,9 @@
         }
 
         if (hitOp) {
-          this.selectOperator(hitOp.id);
-          this.pathHistory.push({ opId: hitOp.id, prevPath: hitOp.path.map((p) => ({ ...p })) });
-          this.drawingOpId = hitOp.id;
-          hitOp.path = [{ x: w.x, y: w.y }];
-          hitOp.holdingSync = null;
-          window.SoundFX.uiClick();
+          // Defer: a drag draws a new path, a tap selects the soldier (opens his gadget tray)
+          this.closeSyncPop();
+          this.pendingGesture = { kind: "op", opId: hitOp.id, sx, sy, wx: w.x, wy: w.y, started: false };
           return;
         }
 
@@ -839,9 +827,8 @@
           const tail = op.path[op.path.length - 1];
           const sp = this.worldToScreen(tail.x, tail.y);
           if (dist(sx, sy, sp.x, sp.y) < 34) {
-            this.selectOperator(op.id);
-            this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
-            this.drawingOpId = op.id;
+            // Defer: drag continues the path, tap opens the signal popover
+            this.pendingGesture = { kind: "tail", opId: op.id, sx, sy, wx: w.x, wy: w.y, started: false };
             return;
           }
         }
@@ -872,22 +859,23 @@
           this.longPressTimer = null;
         }, 450);
 
-        // If no operator is selected and no tool armed, single-finger drag on empty ground pans!
-        const sel = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
-        if (!sel || !sel.alive) {
-          this.panningPointerId = e.pointerId;
-          this.panStart = { x: sx, y: sy, button: 0 };
-          this.panMoved = false;
-          return;
-        }
-
-        // Otherwise keep existing single-finger path drawing for selected operator
-        this.pathHistory.push({ opId: sel.id, prevPath: sel.path.map((p) => ({ ...p })) });
-        this.drawingOpId = sel.id;
-        sel.path = [{ x: w.x, y: w.y }];
-        sel.holdingSync = null;
-        window.SoundFX.uiClick();
+        // Defer empty-ground action until we know tap vs drag:
+        // drag = draw path for selected operator (or pan if none selected); tap = close tray / popover
+        this.pendingGesture = { kind: "empty", sx, sy, wx: w.x, wy: w.y, started: false };
       });
+
+      // Tap an intermediate sync marker on a path -> edit it
+      this._syncMarkerAtScreen = (sx, sy) => {
+        for (const op of this.operators) {
+          if (!op.alive) continue;
+          for (let i = 0; i < op.path.length; i++) {
+            if (!op.path[i].sync) continue;
+            const sp = this.worldToScreen(op.path[i].x, op.path[i].y);
+            if (dist(sx, sy, sp.x, sp.y - 0) < 26) return { opId: op.id, idx: i };
+          }
+        }
+        return null;
+      };
 
       canvas.addEventListener("pointermove", (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -931,6 +919,42 @@
           return;
         }
 
+        const pg = this.pendingGesture;
+        if (pg && !pg.started && !this.wasMultiTouch && dist(sx, sy, pg.sx, pg.sy) > 10) {
+          pg.started = true;
+          this.closeSyncPop();
+          if (pg.kind === "op") {
+            const hop = this.getOp(pg.opId);
+            this.selectOperator(hop.id);
+            this.trayOpen = false;
+            this.pathHistory.push({ opId: hop.id, prevPath: hop.path.map((p) => ({ ...p })) });
+            this.drawingOpId = hop.id;
+            hop.path = [{ x: pg.wx, y: pg.wy }];
+            hop.holdingSync = null;
+          } else if (pg.kind === "tail") {
+            const top_ = this.getOp(pg.opId);
+            this.selectOperator(top_.id);
+            this.trayOpen = false;
+            this.pathHistory.push({ opId: top_.id, prevPath: top_.path.map((p) => ({ ...p })) });
+            this.drawingOpId = top_.id;
+          } else if (pg.kind === "empty") {
+            const sel = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+            if (!sel || !sel.alive) {
+              this.panningPointerId = e.pointerId;
+              this.panStart = { x: pg.sx, y: pg.sy, button: 0 };
+              this.panMoved = true;
+              this._panByScreenDelta(sx - pg.sx, sy - pg.sy);
+              this.pendingGesture = null;
+              return;
+            }
+            this.trayOpen = false;
+            this.pathHistory.push({ opId: sel.id, prevPath: sel.path.map((p) => ({ ...p })) });
+            this.drawingOpId = sel.id;
+            sel.path = [{ x: pg.wx, y: pg.wy }];
+            sel.holdingSync = null;
+          }
+        }
+
         if (!this.drawingOpId || this.wasMultiTouch) return;
         const op = this.getOp(this.drawingOpId);
         if (!op || !op.alive) return;
@@ -958,7 +982,40 @@
         if (this.activePointers.size === 0) this.wasMultiTouch = false;
         if (this.panningPointerId === e.pointerId) { this.panningPointerId = null; this.panStart = null; }
         this._clearLongPress();
+        const drewId = this.drawingOpId;
         this.drawingOpId = null;
+        const pg = this.pendingGesture;
+        this.pendingGesture = null;
+        if (e.type === "pointercancel" || this.wasMultiTouch) return;
+        if (drewId) {
+          const dop = this.getOp(drewId);
+          if (dop && this.paused && dop.path.length >= 2 && this._pathEndsAtDoor(dop)) {
+            this.openSyncPop(dop.id);
+          }
+          return;
+        }
+        if (pg && !pg.started) {
+          // TAP
+          if (pg.kind === "op") {
+            this.selectOperator(pg.opId);
+            this.trayOpen = true;
+            this.activeTool = null;
+            this._updateToolButtons();
+            window.SoundFX.uiClick();
+          } else if (pg.kind === "tail") {
+            this.selectOperator(pg.opId);
+            this.openSyncPop(pg.opId);
+            window.SoundFX.uiClick();
+          } else if (pg.kind === "empty") {
+            const mk = this.paused ? this._syncMarkerAtScreen(sx, sy) : null;
+            if (mk) { this.openSyncPop(mk.opId, mk.idx); return; }
+            if (this.trayOpen || this.syncPop) {
+              this.trayOpen = false;
+              this.closeSyncPop();
+              this._renderTray();
+            }
+          }
+        }
       };
       canvas.addEventListener("pointerup", endPtr);
       canvas.addEventListener("pointercancel", endPtr);
@@ -1444,7 +1501,7 @@
     _renderOperatorCards() {
       const container = document.getElementById("operator-cards");
       const R = 22;
-      const C = 2 * Math.PI * R;
+      const C = 2 * Math.PI * 19.2;
       container.innerHTML = this.operators.map((op) => {
         const sel = op.id === this.selectedOpId ? "selected" : "";
         const down = !op.alive ? "downed" : "";
@@ -1452,18 +1509,16 @@
         const hpCol = hpPct > 0.6 ? "#38c96b" : hpPct > 0.3 ? "#f28c28" : "#e03535";
         const teamCol = op.team === "orange" ? "#f28c28" : "#2589ff";
         const wep = window.WEAPONS[op.weaponId];
-        const gadgets = (op.flash || 0) + (op.c4 || 0) + (op.smoke || 0) + (op.frag || 0) + (op.medkit || 0);
         return `
           <button class="op-chip team-${op.team} ${sel} ${down}" data-op="${op.id}" aria-label="${op.callsign}">
             <svg class="chip-ring" viewBox="0 0 48 48" aria-hidden="true">
               <circle cx="24" cy="24" r="22.4" fill="none" stroke="${teamCol}" stroke-width="2.4"/>
               <circle cx="24" cy="24" r="19.2" fill="none" stroke="rgba(7,13,21,0.8)" stroke-width="2"/>
               <circle class="chip-hp" cx="24" cy="24" r="19.2" fill="none" stroke="${hpCol}" stroke-width="2"
-                stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 19.2 * hpPct).toFixed(2)} ${(2 * Math.PI * 19.2).toFixed(2)}"
+                stroke-linecap="round" stroke-dasharray="${(C * hpPct).toFixed(2)} ${C.toFixed(2)}"
                 transform="rotate(-90 24 24)" opacity="0.95"/>
             </svg>
             <img class="chip-portrait" src="${this.portraits[op.id]}" alt="${op.callsign}" />
-            <span class="chip-badge">${gadgets}</span>
             <span class="chip-tag"><span class="chip-call">${op.callsign}</span><span class="chip-wep">${wep.shortName}</span></span>
           </button>`;
       }).join("");
@@ -1471,68 +1526,130 @@
       container.querySelectorAll(".op-chip").forEach((card) => {
         card.addEventListener("click", () => {
           window.SoundFX.unlock(); window.SoundFX.uiClick();
-          this.selectOperator(card.dataset.op);
+          const id = card.dataset.op;
+          this.closeSyncPop();
+          if (this.selectedOpId === id && this.trayOpen) {
+            this.trayOpen = false;
+          } else {
+            this.selectedOpId = id;
+            this.trayOpen = true;
+          }
+          if (this.activeTool) { this.activeTool = null; }
+          this._renderOperatorCards();
+          this._updateToolButtons();
         });
       });
+      this._renderTray();
+    }
+
+    _gadgetList(op) {
+      const fragUnlocked = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
+      const medUnlocked = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
+      const list = [];
+      if (!op || !op.alive) return list;
+      if (op.flash > 0) list.push({ tool: "flash", ic: "⚡", name: "Flashbang", n: op.flash });
+      if (op.c4 > 0) list.push({ tool: "c4", ic: "💥", name: "C4", n: op.c4 });
+      if (op.smoke > 0) list.push({ tool: "smoke", ic: "☁", name: "Smoke", n: op.smoke });
+      if (fragUnlocked && op.frag > 0) list.push({ tool: "frag", ic: "💣", name: "Frag", n: op.frag });
+      if (medUnlocked && op.medkit > 0) list.push({ tool: "medkit", ic: "✚", name: "Medkit", n: op.medkit });
+      return list;
+    }
+
+    _renderTray() {
+      const tray = document.getElementById("op-tray");
+      if (!tray) return;
+      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+      const show = this.trayOpen && op && op.alive && this.paused && this.missionState !== "victory" && this.missionState !== "defeat"
+        && document.getElementById("menu-sheet").classList.contains("hidden");
+      if (!show) { tray.classList.add("hidden"); return; }
+      const gadgets = this._gadgetList(op);
+      const pills = gadgets.map((gd) =>
+        `<button class="tray-pill ${this.activeTool === gd.tool ? "armed" : ""}" data-tool="${gd.tool}"><span class="tp-ic">${gd.ic}</span>${gd.name} ×${gd.n}</button>`
+      ).join("");
+      const html = `<div class="tray-title">${op.callsign}${gadgets.length ? "" : " · no gadgets left"}</div>
+        <div class="tray-row">${pills}<button class="tray-pill tray-clear" data-tool="clear">✕ Clear this path</button></div>`;
+      if (tray.dataset.html !== html) {
+        tray.dataset.html = html;
+        tray.innerHTML = html;
+        tray.querySelectorAll(".tray-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            window.SoundFX.unlock(); window.SoundFX.uiClick();
+            const tool = btn.dataset.tool;
+            if (tool === "clear") {
+              const o = this.getOp(this.selectedOpId);
+              if (o) {
+                this.pathHistory.push({ opId: o.id, prevPath: o.path.map((p) => ({ ...p })) });
+                o.path = [];
+                o.holdingSync = null;
+                this.queuedThrows = this.queuedThrows.filter((t) => t.opId !== o.id);
+              }
+              this.closeSyncPop();
+              return;
+            }
+            if (tool === "medkit") {
+              this._useMedkitOnSelected();
+              this._renderTray();
+              return;
+            }
+            this.activeTool = this.activeTool === tool ? null : tool;
+            this._updateToolButtons();
+          });
+        });
+      }
+      tray.classList.remove("hidden");
+      // Position above the selected chip
+      const chip = document.querySelector(`.op-chip[data-op="${op.id}"]`);
+      const stage = document.getElementById("stage").getBoundingClientRect();
+      if (chip) {
+        const cr = chip.getBoundingClientRect();
+        const tw = tray.offsetWidth;
+        let left = cr.left - stage.left + cr.width / 2 - tw / 2;
+        left = Math.max(8, Math.min(left, stage.width - tw - 8));
+        tray.style.left = left + "px";
+        tray.style.bottom = (stage.bottom - cr.top + 8) + "px";
+        tray.style.setProperty("--arrow-x", (cr.left - stage.left + cr.width / 2 - left) + "px");
+      }
     }
 
     _updateToolButtons() {
-      const fragUnlocked = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
-      const medUnlocked = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
-      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
-      const alive = !!(op && op.alive);
-      // Hide gadget tools the selected operator doesn't carry (no greyed clutter)
-      const counts = {
-        flash: alive ? op.flash || 0 : 0,
-        c4: alive ? op.c4 || 0 : 0,
-        smoke: alive ? op.smoke || 0 : 0,
-        frag: alive && fragUnlocked ? op.frag || 0 : 0,
-        medkit: alive && medUnlocked ? op.medkit || 0 : 0
-      };
-      for (const [tool, n] of Object.entries(counts)) {
-        const btn = document.getElementById("tool-" + tool);
-        if (!btn) continue;
-        btn.classList.toggle("unavailable", n <= 0);
-        btn.classList.remove("locked-tool");
-        const c = btn.querySelector(".tool-count");
-        if (c) { c.textContent = String(n); c.classList.toggle("show", n > 0); }
-        if (n <= 0 && this.activeTool === tool) this.activeTool = null;
-      }
-
-      document.querySelectorAll(".tool-btn[data-tool]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tool === this.activeTool);
-      });
-
-      // Transient tool hint (replaces the old permanent banner)
       const hints = {
-        flash: "TAP TARGET TO THROW FLASHBANG",
-        smoke: "TAP TARGET TO THROW SMOKE",
-        frag: "TAP TARGET TO THROW FRAG",
-        c4: "TAP A CLOSED DOOR TO ARM C4",
-        pin: "TAP THE MAP TO PLACE A PIN"
+        flash: "Tap where to throw the flashbang",
+        smoke: "Tap where to throw the smoke",
+        frag: "Tap where to throw the frag grenade",
+        c4: "Tap a closed door to plant C4"
       };
+      const hint = document.getElementById("arm-hint");
       if (this.activeTool && hints[this.activeTool]) {
-        if (this._hintTool !== this.activeTool) {
-          this._hintTool = this.activeTool;
-          this._showTip(hints[this.activeTool], 2600, true);
-        }
-      } else if (this._hintTool) {
-        this._hintTool = null;
-        this._hideTip();
+        document.getElementById("arm-hint-text").textContent = hints[this.activeTool];
+        hint.classList.remove("hidden");
+      } else {
+        hint.classList.add("hidden");
       }
+      this._renderTray();
     }
 
     _updateGoCodeButtons() {
-      const hold1 = this.operators.some((o) => o.alive && o.holdingSync === 1);
-      const hold2 = this.operators.some((o) => o.alive && o.holdingSync === 2);
-      document.getElementById("btn-exec-1").classList.toggle("hidden", !hold1 || this.paused);
-      document.getElementById("btn-exec-2").classList.toggle("hidden", !hold2 || this.paused);
+      for (const code of [1, 2]) {
+        const waiting = this.operators.filter((o) => o.alive && o.holdingSync === code);
+        const wrap = document.getElementById("signal-wrap-" + code);
+        const show = waiting.length > 0 && !this.paused;
+        wrap.classList.toggle("hidden", !show);
+        if (show) {
+          const names = waiting.map((o) => o.callsign.charAt(0) + o.callsign.slice(1).toLowerCase());
+          const label = (names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names[names.length - 1] : names[0]) + " ready";
+          const el = document.getElementById("signal-ready-" + code);
+          if (el.textContent !== label) el.textContent = label;
+        }
+      }
     }
 
     _updateHud() {
       const btnPlay = document.getElementById("btn-play");
       document.getElementById("btn-play-icon").textContent = this.paused ? "▶" : "⏸";
-      document.getElementById("btn-play-label").textContent = this.paused ? "GO" : "PAUSE";
+      document.getElementById("btn-play-label").textContent = this.paused ? (this.missionState === "planning" ? "START RAID" : "RESUME") : "PAUSE";
+      document.getElementById("btn-play").classList.toggle("planning", this.paused);
+      const planActions = document.getElementById("plan-actions");
+      planActions.classList.toggle("hidden", !this.paused || this.missionState === "victory" || this.missionState === "defeat");
       btnPlay.classList.toggle("running", !this.paused);
 
       this._updateToolButtons();
@@ -1575,50 +1692,161 @@
       if (pill.textContent !== txt) pill.textContent = txt;
       pill.title = this.mission.objectivePrimary;
 
-      const fogVal = document.getElementById("menu-fog-val");
-      if (fogVal) fogVal.textContent = this.fogEnabled ? "ON" : "OFF";
+      const fogSw = document.getElementById("sw-fog");
+      if (fogSw) fogSw.classList.toggle("on", this.fogEnabled);
+      if (this.syncPop && !this.paused) this.closeSyncPop();
+      else if (this.syncPop) this._positionSyncPop();
     }
 
     // --- v5 UI helpers: menu, tips, fullscreen, orientation ---
     toggleMenu(force) {
-      const open = force != null ? force : document.getElementById("menu-sheet").classList.contains("hidden");
-      document.getElementById("menu-sheet").classList.toggle("hidden", !open);
+      const sheet = document.getElementById("menu-sheet");
+      const open = force != null ? force : sheet.classList.contains("hidden");
+      if (open === !sheet.classList.contains("hidden")) return;
+      sheet.classList.toggle("hidden", !open);
+      document.body.classList.toggle("menu-open", open);
       document.getElementById("menu-backdrop").classList.toggle("hidden", !open);
       document.getElementById("btn-menu").setAttribute("aria-expanded", open ? "true" : "false");
       document.getElementById("btn-menu").classList.toggle("active", open);
-      if (!open) document.getElementById("menu-help").classList.add("hidden");
+      document.getElementById("menu-howto").classList.add("hidden");
+      document.getElementById("menu-main").classList.remove("hidden");
+      if (open) {
+        // Opening the menu pauses the raid; Resume restores it
+        this._menuWasRunning = !this.paused && this.missionState === "running";
+        if (this._menuWasRunning) this.paused = true;
+        this.closeSyncPop();
+        this.trayOpen = false;
+        this.activeTool = null;
+      } else {
+        if (this._menuWasRunning && this.missionState === "running" && !this.portraitBlocked) this.paused = false;
+        this._menuWasRunning = false;
+      }
+      this._updateHud();
     }
 
     closeMenu() { this.toggleMenu(false); }
 
-    _showTip(text, ms = 4000, toolHint = false) {
-      const tip = document.getElementById("tip-toast");
-      document.getElementById("tip-toast-text").textContent = text;
-      tip.classList.toggle("tool-hint", toolHint);
-      tip.classList.remove("hidden", "fading");
-      clearTimeout(this._tipTimer);
-      clearTimeout(this._tipFadeTimer);
-      this._tipTimer = setTimeout(() => {
-        tip.classList.add("fading");
-        this._tipFadeTimer = setTimeout(() => tip.classList.add("hidden"), 480);
-      }, ms);
+    // --- Sync popover ---
+    _pathEndsAtDoor(op) {
+      if (!op || !op.path.length) return false;
+      const end = op.path[op.path.length - 1];
+      for (const d of this.mission.doors) {
+        const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+        if (dist(end.x, end.y, cx, cy) < 70) return true;
+      }
+      return false;
     }
 
-    _hideTip() {
-      const tip = document.getElementById("tip-toast");
-      clearTimeout(this._tipTimer);
-      clearTimeout(this._tipFadeTimer);
-      tip.classList.add("hidden");
-      tip.classList.remove("fading");
+    openSyncPop(opId, wpIndex) {
+      const op = this.getOp(opId);
+      if (!op || !op.alive || !op.path.length || !this.paused) return;
+      this.syncPop = { opId, wpIndex: wpIndex == null ? op.path.length - 1 : wpIndex };
+      this.trayOpen = false;
+      const pop = document.getElementById("sync-pop");
+      pop.classList.remove("hidden");
+      const cur = op.path[this.syncPop.wpIndex] && op.path[this.syncPop.wpIndex].sync;
+      pop.querySelectorAll(".sync-opt").forEach((b) => {
+        const v = Number(b.dataset.sync);
+        b.classList.toggle("current", (v === 0 && !cur) || v === cur);
+      });
+      this._positionSyncPop();
+      this._renderTray();
     }
 
-    _maybeShowFirstRunTip() {
+    closeSyncPop() {
+      this.syncPop = null;
+      const pop = document.getElementById("sync-pop");
+      if (pop) pop.classList.add("hidden");
+    }
+
+    _positionSyncPop() {
+      if (!this.syncPop) return;
+      const op = this.getOp(this.syncPop.opId);
+      const pop = document.getElementById("sync-pop");
+      if (!op || !op.path.length) { this.closeSyncPop(); return; }
+      const idx = Math.min(this.syncPop.wpIndex, op.path.length - 1);
+      const wp = op.path[idx];
+      const sp = this.worldToScreen(wp.x, wp.y);
+      const w = pop.offsetWidth || 190, h = pop.offsetHeight || 150;
+      let left = sp.x + 18;
+      if (left + w > this.view.cssW - 8) left = sp.x - 18 - w;
+      left = Math.max(8, left);
+      let top = sp.y - h / 2;
+      top = Math.max(44, Math.min(top, this.view.cssH - h - 8));
+      pop.style.left = left + "px";
+      pop.style.top = top + "px";
+    }
+
+    _applySyncChoice(code) {
+      if (!this.syncPop) return;
+      const op = this.getOp(this.syncPop.opId);
+      if (op && op.path.length) {
+        const idx = Math.min(this.syncPop.wpIndex, op.path.length - 1);
+        const wp = op.path[idx];
+        this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
+        if (code === 0) delete wp.sync;
+        else wp.sync = code;
+      }
+      this.closeSyncPop();
+    }
+
+    // --- First-run coach marks ---
+    _maybeStartCoach() {
       let seen = false;
-      try { seen = localStorage.getItem("bm_tip_v5") === "1"; } catch {}
+      try { seen = localStorage.getItem("bm_coach_v6") === "1"; } catch {}
       if (seen) return;
-      try { localStorage.setItem("bm_tip_v5", "1"); } catch {}
-      this._showTip("DRAG FROM AN OPERATOR TO DRAW A PATH · PINCH TO ZOOM · LONG-PRESS TO PIN", 5200, false);
+      this._startCoach();
     }
+
+    _startCoach() {
+      this.coachStep = 0;
+      document.getElementById("coach").classList.remove("hidden");
+      this._renderCoach();
+    }
+
+    _renderCoach() {
+      const steps = [
+        "Drag from a soldier to draw his path",
+        "Tap a soldier for grenades and C4",
+        "Hit START RAID"
+      ];
+      const i = this.coachStep || 0;
+      document.getElementById("coach-step").textContent = (i + 1) + " / 3";
+      document.getElementById("coach-text").textContent = steps[i];
+      document.getElementById("coach-next").textContent = i === 2 ? "Got it" : "Next";
+      document.querySelectorAll("#coach-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+      const card = document.getElementById("coach-card");
+      card.classList.remove("anchor-map", "anchor-chips", "anchor-go");
+      card.style.left = ""; card.style.top = ""; card.style.right = ""; card.style.bottom = "";
+      const stage = document.getElementById("stage").getBoundingClientRect();
+      if (i === 0) {
+        card.classList.add("anchor-map");
+      } else if (i === 1) {
+        card.classList.add("anchor-chips");
+        const chips = document.getElementById("operator-cards").getBoundingClientRect();
+        card.style.left = Math.max(8, chips.left - stage.left) + "px";
+        card.style.bottom = (stage.bottom - chips.top + 14) + "px";
+      } else {
+        card.classList.add("anchor-go");
+        const go = document.getElementById("btn-play").getBoundingClientRect();
+        card.style.right = Math.max(8, stage.right - go.right) + "px";
+        card.style.top = (go.bottom - stage.top + 12) + "px";
+      }
+    }
+
+    _coachNext() {
+      if ((this.coachStep || 0) >= 2) { this._endCoach(); return; }
+      this.coachStep = (this.coachStep || 0) + 1;
+      this._renderCoach();
+    }
+
+    _endCoach() {
+      document.getElementById("coach").classList.add("hidden");
+      try { localStorage.setItem("bm_coach_v6", "1"); } catch {}
+    }
+
+    _showTip() {}
+    _hideTip() {}
 
     _lockLandscape() {
       try {

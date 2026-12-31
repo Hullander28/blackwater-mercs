@@ -33,7 +33,7 @@
         </div>
         <div class="top-controls">
           <button id="btn-play" class="hud-btn hud-btn-go" title="Execute / Pause (Space)">
-            <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">GO</span>
+            <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">START RAID</span>
           </button>
           <button id="btn-menu" class="hud-btn hud-btn-menu" title="Menu" aria-label="Menu" aria-expanded="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>
@@ -41,50 +41,26 @@
         </div>
       </header>
 
-      <!-- One-time first-run tip / transient tool hint -->
-      <div id="tip-toast" class="tip-toast hidden" role="status">
-        <span id="tip-toast-text">Drag from an operator to draw a path · tap GO</span>
+      <!-- Contextual hint (only while a gadget is armed) -->
+      <div id="arm-hint" class="arm-hint hidden" role="status">
+        <span id="arm-hint-text">Tap where to throw the flashbang</span>
+        <button id="arm-cancel" class="arm-cancel">Cancel</button>
       </div>
 
-      <!-- Compact contextual tool bar -->
-      <div id="tool-strip" class="tool-strip" aria-label="Tactical Tools">
-        <button class="tool-btn" data-tool="flash" id="tool-flash" title="Queue Flashbang Throw (F)" aria-label="Flashbang">
-          <span class="tool-ic">⚡</span><span class="tool-tx">FLASH</span><span class="tool-count"></span>
-        </button>
-        <button class="tool-btn" data-tool="c4" id="tool-c4" title="Place Door C4 Charge (C)" aria-label="C4">
-          <span class="tool-ic">💥</span><span class="tool-tx">C4</span><span class="tool-count"></span>
-        </button>
-        <button class="tool-btn" data-tool="smoke" id="tool-smoke" title="Queue Smoke Grenade" aria-label="Smoke">
-          <span class="tool-ic">☁</span><span class="tool-tx">SMOKE</span><span class="tool-count"></span>
-        </button>
-        <button class="tool-btn" data-tool="frag" id="tool-frag" title="Queue Frag Grenade (G)" aria-label="Frag">
-          <span class="tool-ic">💣</span><span class="tool-tx">FRAG</span><span class="tool-count"></span>
-        </button>
-        <button class="tool-btn" data-tool="medkit" id="tool-medkit" title="Use Medkit +45 HP (M)" aria-label="Heal">
-          <span class="tool-ic">✚</span><span class="tool-tx">HEAL</span><span class="tool-count"></span>
-        </button>
-        <div class="tool-sep"></div>
-        <button class="tool-btn" data-tool="pin" id="tool-pin" title="Place Tactical Pin (P or Right-Click / Long-Press)" aria-label="Pin">
-          <span class="tool-ic">📍</span><span class="tool-tx">PIN</span>
-        </button>
-        <button class="tool-btn tool-sync" data-tool="sync1" id="tool-sync1" title="Place Go-Code 1 Hold Badge" aria-label="Sync 1">
-          <span class="sync-badge sync-blue">1</span><span class="tool-tx">SYNC</span>
-        </button>
-        <button class="tool-btn tool-sync" data-tool="sync2" id="tool-sync2" title="Place Go-Code 2 Hold Badge" aria-label="Sync 2">
-          <span class="sync-badge sync-orange">2</span><span class="tool-tx">SYNC</span>
-        </button>
-        <button class="tool-btn tool-action" id="btn-autoplan" title="Draw Smart Breach Plan" aria-label="Auto plan">
-          <span class="tool-ic">✦</span><span class="tool-tx">AUTO</span>
-        </button>
-        <div class="tool-sep"></div>
-        <div class="tool-group" aria-label="Undo and Clear">
-          <button class="tool-btn tool-action" id="btn-undopath" title="Undo Last Path (Z)" aria-label="Undo">
-            <span class="tool-ic">↶</span><span class="tool-tx">UNDO</span>
-          </button>
-          <button class="tool-btn tool-action" id="btn-clearpath" title="Clear Selected Operator Path" aria-label="Clear path">
-            <span class="tool-ic">✕</span><span class="tool-tx">CLEAR</span>
-          </button>
-        </div>
+      <!-- Planning actions: just two clear buttons -->
+      <div id="plan-actions" class="plan-actions">
+        <button id="btn-undopath" class="plan-btn" title="Undo last path (Z)">↶ UNDO</button>
+        <button id="btn-autoplan" class="plan-btn" title="Draw a suggested plan">AUTO PLAN</button>
+      </div>
+
+      <!-- Contextual gadget tray (appears above the selected operator chip) -->
+      <div id="op-tray" class="op-tray hidden" role="dialog" aria-label="Operator gadgets"></div>
+
+      <!-- Sync popover at the end of a path -->
+      <div id="sync-pop" class="sync-pop hidden" role="dialog" aria-label="Signal options">
+        <button class="sync-opt" data-sync="1"><span class="sig-dot sig-1">1</span>Wait for signal 1</button>
+        <button class="sync-opt" data-sync="2"><span class="sig-dot sig-2">2</span>Wait for signal 2</button>
+        <button class="sync-opt" data-sync="0"><span class="sig-dot sig-0">▶</span>Go now</button>
       </div>
 
       <!-- Minimal Camera Cluster: compass + fit -->
@@ -116,43 +92,82 @@
         </div>
       </div>
 
-      <!-- Live Go-Code Trigger Buttons (only while operators wait at a sync point) -->
+      <!-- Signal buttons: only while operators wait for a signal -->
       <div id="gocode-bar" class="gocode-bar">
-        <button id="btn-exec-1" class="gocode-btn gocode-1 hidden" title="Execute Go-Code 1 (Key 1)">
-          <span class="gc-num">1</span> EXEC
-        </button>
-        <button id="btn-exec-2" class="gocode-btn gocode-2 hidden" title="Execute Go-Code 2 (Key 2)">
-          <span class="gc-num">2</span> EXEC
-        </button>
+        <div id="signal-wrap-1" class="signal-wrap hidden">
+          <button id="btn-exec-1" class="signal-btn signal-1" title="Send signal 1 (Key 1)">Signal 1</button>
+          <span id="signal-ready-1" class="signal-ready"></span>
+        </div>
+        <div id="signal-wrap-2" class="signal-wrap hidden">
+          <button id="btn-exec-2" class="signal-btn signal-2" title="Send signal 2 (Key 2)">Signal 2</button>
+          <span id="signal-ready-2" class="signal-ready"></span>
+        </div>
       </div>
 
       <!-- Compact operator chips -->
       <div id="operator-cards" class="operator-chips" aria-label="Operators"></div>
 
-      <!-- ⋯ MENU SHEET -->
+      <!-- MENU: calm centered panel with labeled rows -->
       <div id="menu-backdrop" class="menu-backdrop hidden"></div>
       <aside id="menu-sheet" class="menu-sheet hidden" role="dialog" aria-label="Game menu">
-        <div class="menu-head">
-          <span class="menu-title">MENU</span>
-          <button id="btn-menu-close" class="menu-close" aria-label="Close menu">✕</button>
+        <div id="menu-main" class="menu-main">
+          <div class="menu-head"><span class="menu-title">Menu</span></div>
+          <div class="menu-scroll">
+          <div class="menu-cols">
+          <div class="menu-col">
+            <div class="menu-group-label">Game</div>
+            <div class="menu-group">
+              <button id="btn-speed" class="menu-row"><span class="mr-label">Speed</span><span class="seg"><span id="seg-normal" class="seg-opt on">Normal</span><span id="seg-fast" class="seg-opt">Fast</span></span></button>
+              <button id="btn-fog" class="menu-row"><span class="mr-label">Fog of war</span><span id="sw-fog" class="switch on" aria-hidden="true"></span></button>
+              <button id="btn-mute" class="menu-row"><span class="mr-label">Sound</span><span id="sw-sound" class="switch on" aria-hidden="true"></span></button>
+            </div>
+            <div class="menu-group-label">Help</div>
+            <div class="menu-group">
+              <button id="btn-help" class="menu-row"><span class="mr-label">How to play</span><span class="mr-chev">›</span></button>
+            </div>
+          </div>
+          <div class="menu-col">
+          <div class="menu-group-label">Mission</div>
+            <div class="menu-group">
+              <button id="btn-briefing" class="menu-row"><span class="mr-label">Change loadout</span><span class="mr-chev">›</span></button>
+              <button id="btn-reset" class="menu-row"><span class="mr-label">Restart mission</span><span class="mr-chev">›</span></button>
+              <button id="btn-clear-all" class="menu-row"><span class="mr-label">Clear all paths</span></button>
+              <button id="btn-menu-clearpins" class="menu-row"><span class="mr-label">Clear pins</span></button>
+              <button id="btn-quit" class="menu-row"><span class="mr-label">Quit to mission select</span><span class="mr-chev">›</span></button>
+            </div>
+          </div>
+          </div>
+          </div>
+            <button id="btn-menu-resume" class="menu-resume">Resume</button>
         </div>
-        <div class="menu-grid">
-          <button id="btn-speed" class="menu-item" title="Toggle 2x Speed"><span class="mi-ic" id="menu-speed-val">1x</span><span class="mi-tx">SPEED</span></button>
-          <button id="btn-fog" class="menu-item active" title="Toggle Dynamic Fog of War (V)"><span class="mi-ic">FOG</span><span class="mi-tx" id="menu-fog-val">ON</span></button>
-          <button id="btn-mute" class="menu-item" title="Toggle Audio"><span class="mi-ic" id="menu-sound-ic">♪</span><span class="mi-tx" id="menu-sound-val">SOUND ON</span></button>
-          <button id="btn-fullscreen" class="menu-item" title="Toggle Fullscreen"><span class="mi-ic">⛶</span><span class="mi-tx" id="menu-fs-val">FULLSCREEN</span></button>
-          <button id="cam-zoom-in" class="menu-item" title="Zoom In (+)"><span class="mi-ic">+</span><span class="mi-tx">ZOOM IN</span></button>
-          <button id="cam-zoom-out" class="menu-item" title="Zoom Out (−)"><span class="mi-ic">−</span><span class="mi-tx">ZOOM OUT</span></button>
-          <button id="cam-follow" class="menu-item" title="Follow Selected Operator"><span class="mi-ic">◎</span><span class="mi-tx">FOLLOW</span></button>
-          <button id="btn-menu-clearpins" class="menu-item" title="Clear All Tactical Pins"><span class="mi-ic">📍</span><span class="mi-tx">CLEAR PINS</span></button>
-          <button id="btn-reset" class="menu-item" title="Reset Mission (R)"><span class="mi-ic">↺</span><span class="mi-tx">RESTART</span></button>
-          <button id="btn-briefing" class="menu-item" title="Campaign &amp; Armory"><span class="mi-ic">⚙</span><span class="mi-tx">LOADOUT</span></button>
-          <button id="btn-help" class="menu-item" title="Show Controls"><span class="mi-ic">?</span><span class="mi-tx">HELP</span></button>
-        </div>
-        <div id="menu-help" class="menu-help hidden">
-          <b>Plan:</b> drag from an operator to draw a path. <b>Camera:</b> pinch to zoom, twist two fingers to rotate, drag two fingers to pan. <b>Pins:</b> long-press the map or use PIN. Tap a pin to remove it.
+        <div id="menu-howto" class="menu-howto hidden">
+          <div class="menu-head"><span class="menu-title">How to play</span></div>
+          <div class="howto-steps">
+            <div class="howto-step"><span class="howto-num">1</span><span class="howto-ic">✎</span><span><b>Draw paths.</b> Drag from a soldier to plan where he goes.</span></div>
+            <div class="howto-step"><span class="howto-num">2</span><span class="howto-ic">◉</span><span><b>Pick grenades.</b> Tap a soldier to see his flashbangs, C4 and smoke.</span></div>
+            <div class="howto-step"><span class="howto-num">3</span><span class="howto-ic">⚑</span><span><b>Sync a breach.</b> End a path at a door, then choose “Wait for signal”.</span></div>
+            <div class="howto-step"><span class="howto-num">4</span><span class="howto-ic">▶</span><span><b>Start the raid.</b> Tap START RAID, then send signals when your team is ready.</span></div>
+          </div>
+          <div class="howto-actions">
+            <button id="btn-replay-coach" class="menu-secondary">Replay tips</button>
+            <button id="btn-howto-back" class="menu-resume">Back</button>
+          </div>
         </div>
       </aside>
+
+      <!-- First-run coach marks -->
+      <div id="coach" class="coach hidden" role="dialog" aria-label="Quick tips">
+        <div id="coach-card" class="coach-card">
+          <div id="coach-step" class="coach-step">1 / 3</div>
+          <div id="coach-text" class="coach-text">Drag from a soldier to draw his path</div>
+          <div class="coach-actions">
+            <button id="coach-skip" class="coach-skip">Skip</button>
+            <span id="coach-dots" class="coach-dots"><i class="on"></i><i></i><i></i></span>
+            <button id="coach-next" class="coach-next">Next</button>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 
