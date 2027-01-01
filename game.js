@@ -21,6 +21,30 @@
     breach:   { color: "#f28c28", label: "BREACH", icon: "💥" },
     waypoint: { color: "#f1f5fb", label: "POINT",  icon: "◆" }
   };
+  const GEARBAR_POS_KEY = "bm_gearbar_pos_v7";
+
+  
+  const WEAPON_SVGS = {
+    M4A1: '<svg viewBox="0 0 40 24" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h7l3-3h14l2 2h8"/><path d="M13 13l-1 6h3l2-6"/><path d="M20 13l1 5h3l-1-5"/><path d="M17 7h6v3h-6z"/></svg>',
+    MP5: '<svg viewBox="0 0 40 24" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h6l2-2h12v3h11"/><path d="M14 13l-1 6h3l1-6"/><path d="M20 13l2 6h3l-2-6"/><rect x="27" y="10" width="9" height="4" rx="1"/></svg>',
+    SHOTGUN: '<svg viewBox="0 0 40 24" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14l5-3h29"/><path d="M11 11h15v3H11z"/><path d="M18 14h7v3h-7z"/></svg>',
+    SCARH: '<svg viewBox="0 0 40 24" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h8v5H3z"/><path d="M11 9h17v5H11z"/><path d="M28 11h9"/><path d="M14 14l-1 6h3l1-6"/><path d="M21 14h4v6h-4z"/></svg>',
+    SR25: '<svg viewBox="0 0 40 24" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h8l2-2h13v2h13"/><path d="M14 7h10v3H14z"/><path d="M16 13l-1 6h3l1-6"/><path d="M21 13h3v5h-3z"/></svg>',
+    SHIELD: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5.5-3.4 9.7-8 11-4.6-1.3-8-5.5-8-11V5l8-3z"/><rect x="7" y="7" width="10" height="3.5" rx="1" fill="currentColor" opacity="0.35"/></svg>'
+  };
+  function getGearSvg(id) { return WEAPON_SVGS[id] || DEVICE_SVGS[id] || ""; }
+
+  const DEVICE_SVGS = {
+    flash: '<svg viewBox="0 0 24 24" fill="none"><rect x="7" y="6" width="10" height="14" rx="2.5" fill="#d9e6f5" stroke="#0b1320" stroke-width="1.3"/><rect x="9" y="3" width="6" height="3" rx="1" fill="#8fa7c2"/><path d="M13 8.5L9.5 13.5h3l-1.5 4.5 4.5-5.5h-3l.5-4z" fill="#f5b82e"/></svg>',
+    c4: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="7" width="17" height="11" rx="2" fill="#c9a875" stroke="#0b1320" stroke-width="1.3"/><rect x="6" y="7" width="3" height="11" fill="#3a4554"/><rect x="15" y="7" width="3" height="11" fill="#3a4554"/><rect x="9.5" y="9.5" width="5" height="6" rx="1" fill="#1b2636"/><circle cx="12" cy="12.5" r="1.7" fill="#ff4747"/><path d="M12 7V4.5c0-1 1-1.5 2.5-1.5" stroke="#ff9844" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    smoke: '<svg viewBox="0 0 24 24" fill="none"><path d="M13 5c1.5-2 4.5-2 5.5 0 .8 1.5-.3 3-2 3.2" stroke="#cbd8e8" stroke-width="1.7" stroke-linecap="round"/><rect x="6.5" y="8" width="9" height="13" rx="2" fill="#8fa4bd" stroke="#0b1320" stroke-width="1.3"/><rect x="6.5" y="12" width="9" height="3.2" fill="#eaf0f8"/><rect x="8.5" y="5.5" width="5" height="2.5" rx="0.8" fill="#5b728e"/></svg>',
+    frag: '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="11.5" cy="14" rx="6.5" ry="7.2" fill="#5c7d52" stroke="#0b1320" stroke-width="1.3"/><path d="M7.5 11.5h8M7.5 15.5h8M11.5 7.5v13" stroke="#2d4228" stroke-width="1.2"/><rect x="9.5" y="4" width="4" height="3" rx="0.8" fill="#9fb2c7"/><path d="M13.5 5h3.5l1 4.5" stroke="#e6a845" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    medkit: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="6.5" width="17" height="13.5" rx="2.5" fill="#eaf2fa" stroke="#0b1320" stroke-width="1.3"/><path d="M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5" stroke="#8fa7c2" stroke-width="1.6"/><path d="M12 9.5v7.5M8.25 13.25h7.5" stroke="#22b455" stroke-width="2.8" stroke-linecap="round"/></svg>',
+    wait_signal1: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#2589ff" stroke="#eaf2ff" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="12" font-weight="900" font-family="sans-serif">1</text></svg>',
+    wait_signal2: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f28c28" stroke="#fff2e2" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="12" font-weight="900" font-family="sans-serif">2</text></svg>',
+    hold: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#223752" stroke="#9cb4cf" stroke-width="1.5"/><rect x="8.5" y="7.5" width="2.6" height="9" rx="1" fill="#eaf0f8"/><rect x="13" y="7.5" width="2.6" height="9" rx="1" fill="#eaf0f8"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M7 7l1 13a1.5 1.5 0 0 0 1.5 1.4h5A1.5 1.5 0 0 0 16 20l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v6M13.5 11v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  };
 
   // --- SVG Artwork for Expanded Armory Cards ---
   const GEAR_SVGS = {
@@ -270,8 +294,11 @@
     constructor() {
       this.canvas = document.getElementById("gameCanvas");
       this.ctx = this.canvas.getContext("2d");
-      this.previewCanvas = document.getElementById("previewCanvas");
-      this.previewCtx = this.previewCanvas.getContext("2d");
+      this.briefingStep = "missions";
+      this.missionThumbs = {};
+      this.editingPin = null;
+      this.draggingPin = null;
+      this.actionLog = [];
 
       this.portraits = {};
       window.OPERATOR_TEMPLATES.forEach((t) => {
@@ -311,7 +338,10 @@
       this.missionPins = {};
       this.pendingPinWorld = null;
       this.drawingOpId = null;
-      this.pathHistory = []; // undo stack: { opId, prevPath }
+      this.pathHistory = [];
+      this.editingPin = null;
+      this.draggingPin = null;
+      this.actionLog = []; // undo stack: { opId, prevPath }
       this.callouts = [];
 
       // Fog of War grid (0 = unseen, 1 = explored, 2 = visible now)
@@ -430,6 +460,7 @@
           op.holdingSync = null;
         }
         this.queuedThrows = [];
+        this.editingPin = null;
         this.closeMenu();
       });
       byId("arm-cancel").addEventListener("click", () => {
@@ -437,11 +468,29 @@
         this.activeTool = null;
         this._updateToolButtons();
       });
-      document.querySelectorAll(".sync-opt").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          window.SoundFX.unlock(); window.SoundFX.uiClick();
-          this._applySyncChoice(Number(btn.dataset.sync));
+      this._initGearBarDrag();
+      // v7 Step-based briefing controls
+      byId("bv7-back").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.briefingStep = "missions";
+        this._renderBriefing();
+      });
+      byId("bv7-next-squad").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this.briefingStep = "squad";
+        this._renderBriefing();
+      });
+      document.querySelectorAll(".bv7-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          window.SoundFX.uiClick();
+          this.briefingStep = tab.dataset.step;
+          this._renderBriefing();
         });
+      });
+      byId("bv7-picker-done").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        byId("bv7-picker").classList.add("hidden");
+        this._renderBriefing();
       });
       byId("btn-menu-resume").addEventListener("click", () => { window.SoundFX.uiClick(); this.closeMenu(); });
       byId("btn-quit").addEventListener("click", () => {
@@ -788,21 +837,35 @@
           return;
         }
 
-        // Gadget tools armed
+        // Gadget tools armed -> assign target to active pin (or create pin on selected operator's path)
         if (this.activeTool === "flash" || this.activeTool === "smoke" || this.activeTool === "frag") {
-          this._queueOrThrowGadget(this.activeTool, w.x, w.y);
+          this._assignTargetToPin(this.activeTool, w.x, w.y);
           this.activeTool = null;
           this._updateToolButtons();
           return;
         }
         if (this.activeTool === "c4") {
-          this._placeC4Near(w.x, w.y);
+          this._assignC4ToPin(w.x, w.y);
           this.activeTool = null;
           this._updateToolButtons();
           return;
         }
 
-        // Tap an existing pin to remove it
+        // Check existing path action pin hit -> tap to edit or drag along path to slide!
+        if (this.paused) {
+          const hitPin = this._actionPinAtScreen(sx, sy);
+          if (hitPin) {
+            this.selectOperator(hitPin.opId);
+            this.editingPin = { opId: hitPin.opId, wpIndex: hitPin.wpIndex };
+            this.draggingPin = { opId: hitPin.opId, wpIndex: hitPin.wpIndex, sx, sy, moved: false };
+            this.trayOpen = true;
+            this._renderTray();
+            window.SoundFX.uiClick();
+            return;
+          }
+        }
+
+                // Tap an existing pin to remove it
         if (this.removePinAtScreen(sx, sy)) return;
 
         // Check operator hit (in screen space so touch radius feels consistent at any zoom!)
@@ -903,6 +966,22 @@
           return;
         }
 
+        // Dragging an existing action pin slides it smoothly along the operator's route!
+        if (this.draggingPin && !this.wasMultiTouch) {
+          if (dist(sx, sy, this.draggingPin.sx, this.draggingPin.sy) > 6) this.draggingPin.moved = true;
+          if (this.draggingPin.moved) {
+            const dop = this.getOp(this.draggingPin.opId);
+            if (dop && dop.path[this.draggingPin.wpIndex]) {
+              const snap = this._snapPointToOpPath(dop, sx, sy, this.draggingPin.wpIndex);
+              if (snap) {
+                dop.path[this.draggingPin.wpIndex].x = snap.x;
+                dop.path[this.draggingPin.wpIndex].y = snap.y;
+              }
+            }
+          }
+          return;
+        }
+
         // Cancel long-press if moved > 12px
         if (this.longPressOrigin && dist(sx, sy, this.longPressOrigin.x, this.longPressOrigin.y) > 12) {
           this._clearLongPress();
@@ -982,6 +1061,10 @@
         if (this.activePointers.size === 0) this.wasMultiTouch = false;
         if (this.panningPointerId === e.pointerId) { this.panningPointerId = null; this.panStart = null; }
         this._clearLongPress();
+        if (this.draggingPin) {
+          this.draggingPin = null;
+          return;
+        }
         const drewId = this.drawingOpId;
         this.drawingOpId = null;
         const pg = this.pendingGesture;
@@ -990,7 +1073,11 @@
         if (drewId) {
           const dop = this.getOp(drewId);
           if (dop && this.paused && dop.path.length >= 2 && this._pathEndsAtDoor(dop)) {
-            this.openSyncPop(dop.id);
+            const idx = dop.path.length - 1;
+            dop.path[idx].pin = true;
+            this.editingPin = { opId: dop.id, wpIndex: idx };
+            this.trayOpen = true;
+            this._renderTray();
           }
           return;
         }
@@ -998,20 +1085,44 @@
           // TAP
           if (pg.kind === "op") {
             this.selectOperator(pg.opId);
+            this.editingPin = null;
             this.trayOpen = true;
             this.activeTool = null;
             this._updateToolButtons();
             window.SoundFX.uiClick();
           } else if (pg.kind === "tail") {
-            this.selectOperator(pg.opId);
-            this.openSyncPop(pg.opId);
-            window.SoundFX.uiClick();
+            const top = this.getOp(pg.opId);
+            if (top && top.path.length) {
+              this.selectOperator(pg.opId);
+              const idx = top.path.length - 1;
+              top.path[idx].pin = true;
+              this.editingPin = { opId: pg.opId, wpIndex: idx };
+              this.trayOpen = true;
+              this._renderTray();
+              window.SoundFX.uiClick();
+            }
           } else if (pg.kind === "empty") {
-            const mk = this.paused ? this._syncMarkerAtScreen(sx, sy) : null;
-            if (mk) { this.openSyncPop(mk.opId, mk.idx); return; }
-            if (this.trayOpen || this.syncPop) {
+            // Tap anywhere on a drawn path -> drop a numbered action pin snapped to the path!
+            if (this.paused) {
+              const segHit = this._pathSegmentAtScreen(sx, sy);
+              if (segHit) {
+                const sop = this.getOp(segHit.opId);
+                if (sop) {
+                  this.pathHistory.push({ opId: sop.id, prevPath: sop.path.map((p) => ({ ...p, action: p.action ? { ...p.action, target: p.action.target ? { ...p.action.target } : undefined } : undefined })) });
+                  sop.path.splice(segHit.insertIdx, 0, { x: segHit.wx, y: segHit.wy, pin: true });
+                  this.selectOperator(sop.id);
+                  this.editingPin = { opId: sop.id, wpIndex: segHit.insertIdx };
+                  this.trayOpen = true;
+                  this.activeTool = null;
+                  this._updateToolButtons();
+                  window.SoundFX.uiClick();
+                  return;
+                }
+              }
+            }
+            if (this.trayOpen || this.editingPin) {
               this.trayOpen = false;
-              this.closeSyncPop();
+              this.editingPin = null;
               this._renderTray();
             }
           }
@@ -1080,6 +1191,9 @@
           medkit: medUnlocked ? Math.max(1, lo.medkit) + bonusUtil : 0,
           path: [],
           holdingSync: null,
+          holdTimer: 0,
+          actionPause: 0,
+          stuckTimer: 0,
           fireCooldown: 0,
           walkPhase: 0,
           muzzleTimer: 0,
@@ -1283,38 +1397,63 @@
       const plan = this.mission.autoPlan;
       if (!plan) return;
       this.queuedThrows = [];
+      this.editingPin = null;
       for (const d of this.mission.doors) {
         d.c4Armed = (plan.c4Doors || []).includes(d.id);
       }
       for (const op of this.operators) {
         const pts = plan.paths[op.id];
-        op.path = pts ? pts.map((p) => ({ ...p })) : [];
+        op.path = pts ? pts.map((p) => {
+          const wp = { x: p.x, y: p.y };
+          if (p.sync) wp.action = { type: p.sync === 1 ? "wait_signal1" : "wait_signal2" };
+          return wp;
+        }) : [];
         op.holdingSync = null;
+        op.holdTimer = 0;
+        op.stuckTimer = 0;
       }
+      // Attach planned throws as sequential action pins on the nearest waypoint
       for (const t of plan.throws || []) {
-        this.queuedThrows.push({ ...t, thrown: false });
+        const op = this.getOp(t.opId);
+        if (!op || !op.path.length) continue;
+        let bestIdx = 0, bestD = Infinity;
+        for (let i = 0; i < op.path.length; i++) {
+          const d = dist(op.path[i].x, op.path[i].y, t.fromX, t.fromY);
+          if (d < bestD && !op.path[i].action) { bestD = d; bestIdx = i; }
+        }
+        op.path[bestIdx].action = { type: t.type, target: { x: t.toX, y: t.toY } };
       }
+      // Attach C4 doors as action pins on the operator passing nearest to that door
+      for (const doorId of plan.c4Doors || []) {
+        const door = this.mission.doors.find((d) => d.id === doorId);
+        if (!door) continue;
+        const dcx = door.x + door.w / 2, dcy = door.y + door.h / 2;
+        let bestOp = null, bestIdx = -1, bestD = 120;
+        for (const op of this.operators) {
+          for (let i = 0; i < op.path.length; i++) {
+            const d = dist(op.path[i].x, op.path[i].y, dcx, dcy);
+            if (d < bestD && !op.path[i].action) { bestD = d; bestOp = op; bestIdx = i; }
+          }
+        }
+        if (bestOp && bestIdx >= 0) {
+          bestOp.path[bestIdx].action = { type: "c4", target: { x: dcx, y: dcy, doorId: door.id } };
+        }
+      }
+      this._renderTray();
       this._updateHud();
     }
 
     // --- Briefing, 8-Mission Campaign & Expanded Armory ---
     _buildBriefingStatic() {
-      const opTabs = document.getElementById("briefing-op-tabs");
-      opTabs.innerHTML = window.OPERATOR_TEMPLATES.map(
-        (t) => `<button class="b-op-tab ${t.team}" data-op="${t.id}">${t.callsign}</button>`
-      ).join("");
-      opTabs.querySelectorAll(".b-op-tab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          window.SoundFX.uiClick();
-          this.briefingOpId = btn.dataset.op;
-          this._renderBriefing();
-        });
-      });
+      // Dynamic step-based briefing renders on demand
     }
 
-    openBriefing() {
+    openBriefing(step = "missions") {
       this.paused = true;
+      this.briefingStep = step;
       this._updateHud();
+      const picker = document.getElementById("bv7-picker");
+      if (picker) picker.classList.add("hidden");
       document.getElementById("briefing-modal").classList.remove("hidden");
       this._renderBriefing();
     }
@@ -1324,177 +1463,244 @@
       this._resizeCanvas();
     }
 
+    _getMissionThumb(idx) {
+      if (this.missionThumbs[idx]) return this.missionThumbs[idx];
+      const m = window.MISSIONS[idx];
+      const c = document.createElement("canvas");
+      c.width = 200; c.height = 114;
+      const ctx = c.getContext("2d");
+      const sx = 200 / WORLD_W, sy = 114 / WORLD_H;
+      ctx.fillStyle = m.theme === "bunker" ? "#3b424b" : m.theme === "dusk" ? "#b88f64" : "#cfb185";
+      ctx.fillRect(0, 0, 200, 114);
+      ctx.fillStyle = m.theme === "bunker" ? "#4e5660" : "#b89c74";
+      for (const r of m.rooms || []) ctx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+      ctx.fillStyle = m.theme === "bunker" ? "#8c96a2" : "#705d44";
+      for (const w of m.walls || []) ctx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+      ctx.fillStyle = "#e03535";
+      for (const en of m.enemies || []) {
+        ctx.beginPath(); ctx.arc(en.x * sx, en.y * sy, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#2589ff";
+      for (const sp of Object.values(m.spawns || {})) {
+        ctx.beginPath(); ctx.arc(sp.x * sx, sp.y * sy, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+      const url = c.toDataURL("image/png");
+      this.missionThumbs[idx] = url;
+      return url;
+    }
+
     _renderBriefing() {
       document.getElementById("briefing-cash").textContent = "$" + this.progress.cash;
       const sbBtn = document.getElementById("btn-unlock-all");
       sbBtn.classList.toggle("active", this.progress.sandboxAll);
-      sbBtn.textContent = this.progress.sandboxAll ? "SANDBOX: ON" : "UNLOCK ALL";
+      sbBtn.textContent = this.progress.sandboxAll ? "All unlocked" : "Unlock all";
 
-      // 1. 8-Mission Campaign Grid
-      const campGrid = document.getElementById("campaign-grid");
-      campGrid.innerHTML = window.MISSIONS.map((m, idx) => {
-        const unlocked = this.isMissionUnlocked(idx);
-        const stars = this.progress.stars[idx] || 0;
-        const starStr = unlocked ? ("★".repeat(stars) + "☆".repeat(3 - stars)) : "🔒";
-        const best = this.progress.bestTime[idx];
-        const timeStr = best != null ? `${Math.floor(best)}s` : `$${m.reward}`;
-        return `
-          <button class="camp-card ${idx === this.missionIdx ? "active" : ""} ${unlocked ? "" : "locked"}" data-mission="${idx}">
-            <div class="camp-top"><span>${m.code}</span><span class="camp-stars">${starStr}</span></div>
-            <div class="camp-name">${m.title}</div>
-            <div class="camp-meta"><span>${m.enemies.length} HOSTILES</span><span>${timeStr}</span></div>
-          </button>`;
-      }).join("");
+      const step = this.briefingStep || "missions";
+      const isMissions = step === "missions";
+      document.getElementById("bv7-back").classList.toggle("hidden", isMissions);
+      document.getElementById("bv7-tabs").classList.toggle("hidden", isMissions);
+      document.getElementById("bv7-next-squad").classList.toggle("hidden", !isMissions);
+      document.getElementById("bv7-heading").textContent =
+        isMissions ? "Select Mission" : step === "upgrades" ? "Upgrades" : "Your Squad";
 
-      campGrid.querySelectorAll(".camp-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          const idx = Number(card.dataset.mission);
-          if (!this.isMissionUnlocked(idx)) return;
-          window.SoundFX.unlock(); window.SoundFX.uiClick();
-          this.loadMission(idx, false);
+      document.getElementById("bv7-step-missions").classList.toggle("hidden", step !== "missions");
+      document.getElementById("bv7-step-squad").classList.toggle("hidden", step !== "squad");
+      document.getElementById("bv7-step-upgrades").classList.toggle("hidden", step !== "upgrades");
+
+      document.querySelectorAll(".bv7-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.step === step);
+      });
+
+      if (step === "missions") {
+        const campGrid = document.getElementById("campaign-grid");
+        campGrid.innerHTML = window.MISSIONS.map((m, idx) => {
+          const unlocked = this.isMissionUnlocked(idx);
+          const stars = this.progress.stars[idx] || 0;
+          const badge = unlocked ? ("★".repeat(stars) + "☆".repeat(3 - stars)) : "🔒";
+          const thumb = this._getMissionThumb(idx);
+          return `
+            <button class="bv7-mcard ${idx === this.missionIdx ? "active" : ""} ${unlocked ? "" : "locked"}" data-mission="${idx}">
+              <img class="bv7-thumb" src="${thumb}" alt="${m.title}" />
+              <div class="bv7-mcard-foot">
+                <span class="bv7-mcard-name">${m.title}</span>
+                <span class="bv7-mcard-stars">${badge}</span>
+              </div>
+            </button>`;
+        }).join("");
+
+        campGrid.querySelectorAll(".bv7-mcard").forEach((card) => {
+          card.addEventListener("click", () => {
+            const idx = Number(card.dataset.mission);
+            if (!this.isMissionUnlocked(idx)) return;
+            window.SoundFX.unlock(); window.SoundFX.uiClick();
+            this.loadMission(idx, false);
+          });
         });
-      });
 
-      document.getElementById("preview-banner").textContent = this.mission.banner;
-      document.getElementById("briefing-desc").textContent = this.mission.description;
-      document.querySelectorAll(".b-op-tab").forEach((b) => {
-        b.classList.toggle("active", b.dataset.op === this.briefingOpId);
-      });
+        document.getElementById("bv7-mission-title").textContent = this.mission.title;
+        document.getElementById("bv7-mission-obj").textContent =
+          `${this.mission.objectivePrimary} · ${this.mission.enemies.length} hostiles · $${this.mission.reward}`;
+      }
 
-      // 2. Primary Weapons (6 gold-bordered cards)
+      if (step === "squad") {
+        const sqGrid = document.getElementById("bv7-squad-grid");
+        sqGrid.innerHTML = window.OPERATOR_TEMPLATES.map((t) => {
+          const lo = this.progress.loadouts[t.id];
+          const w = window.WEAPONS[lo.weapon] || window.WEAPONS.M4A1;
+          return `
+            <button class="bv7-scard team-${t.team}" data-op="${t.id}">
+              <img class="bv7-sport" src="${this.portraits[t.id]}" alt="${t.callsign}" />
+              <div class="bv7-sname">${t.callsign}</div>
+              <div class="bv7-swep">
+                ${getGearSvg(w.id)}
+                <span class="bv7-swep-name">${w.shortName}</span>
+              </div>
+            </button>`;
+        }).join("");
+
+        sqGrid.querySelectorAll(".bv7-scard").forEach((card) => {
+          card.addEventListener("click", () => {
+            window.SoundFX.unlock(); window.SoundFX.uiClick();
+            this.briefingOpId = card.dataset.op;
+            this._openSoldierPicker();
+          });
+        });
+      }
+
+      if (step === "upgrades") {
+        const upgStrip = document.getElementById("upgrade-strip");
+        upgStrip.innerHTML = window.SQUAD_UPGRADES.map((u) => {
+          const owned = this.progress.upgrades[u.id] || this.progress.sandboxAll;
+          return `
+            <button class="bv7-ucard ${owned ? "owned" : ""}" data-upg="${u.id}">
+              <div class="bv7-utitle">${u.name}</div>
+              <div class="bv7-udesc">${u.desc}</div>
+              <div class="bv7-uprice">${owned ? "Owned" : "$" + u.cost}</div>
+            </button>`;
+        }).join("");
+
+        upgStrip.querySelectorAll(".bv7-ucard").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const u = window.SQUAD_UPGRADES.find((x) => x.id === btn.dataset.upg);
+            if (!u || this.progress.upgrades[u.id] || this.progress.sandboxAll) return;
+            if (this.progress.cash >= u.cost) {
+              this.progress.cash -= u.cost;
+              this.progress.upgrades[u.id] = true;
+              this._saveProgress();
+              window.SoundFX.victory();
+              this.loadMission(this.missionIdx, true);
+              this._renderBriefing();
+            } else {
+              window.SoundFX.uiClick();
+            }
+          });
+        });
+      }
+    }
+
+    _openSoldierPicker() {
+      const tpl = window.OPERATOR_TEMPLATES.find((t) => t.id === this.briefingOpId);
       const lo = this.progress.loadouts[this.briefingOpId];
+      if (!tpl || !lo) return;
+
+      document.getElementById("bv7-picker-img").src = this.portraits[tpl.id];
+      document.getElementById("bv7-picker-name").textContent = tpl.callsign;
+      document.getElementById("bv7-picker-role").textContent = tpl.role;
+
       const wGrid = document.getElementById("weapon-grid");
       wGrid.innerHTML = Object.values(window.WEAPONS).map((w) => {
         const owned = this.progress.unlockedWeapons.includes(w.id) || this.progress.sandboxAll;
         const eq = owned && lo.weapon === w.id;
         const canBuy = !owned && this.progress.cash >= w.cost;
-        const tag = eq ? "EQUIPPED" : owned ? "PRIMARY" : "$" + w.cost;
         return `
-          <button class="gear-card ${eq ? "equipped" : ""} ${owned ? "" : "locked-item"} ${canBuy ? "can-buy" : ""}" data-weapon="${w.id}">
-            <span class="gear-tag">${tag}</span>
-            ${GEAR_SVGS[w.id]}
-            <div class="gear-name">${w.name}</div>
-            <div class="gear-sub">${w.subtitle}</div>
+          <button class="bv7-wbtn ${eq ? "equipped" : ""} ${owned ? "" : "locked"} ${canBuy ? "can-buy" : ""}" data-weapon="${w.id}">
+            ${getGearSvg(w.id)}
+            <span class="bv7-wname">${w.shortName}</span>
+            ${owned ? "" : `<span class="bv7-wprice">$${w.cost}</span>`}
           </button>`;
       }).join("");
 
-      wGrid.querySelectorAll(".gear-card").forEach((card) => {
+      wGrid.querySelectorAll(".bv7-wbtn").forEach((card) => {
         card.addEventListener("click", () => {
-          window.SoundFX.unlock();
-          const wid = card.dataset.weapon;
-          const w = window.WEAPONS[wid];
-          const owned = this.progress.unlockedWeapons.includes(wid) || this.progress.sandboxAll;
+          const w = window.WEAPONS[card.dataset.weapon];
+          if (!w) return;
+          const owned = this.progress.unlockedWeapons.includes(w.id) || this.progress.sandboxAll;
           if (!owned) {
             if (this.progress.cash >= w.cost) {
               this.progress.cash -= w.cost;
-              this.progress.unlockedWeapons.push(wid);
-              window.SoundFX.hostageSecured();
+              this.progress.unlockedWeapons.push(w.id);
+              lo.weapon = w.id;
+              this._saveProgress();
+              window.SoundFX.radioChirp();
             } else {
               window.SoundFX.uiClick();
               return;
             }
           } else {
+            lo.weapon = w.id;
+            this._saveProgress();
             window.SoundFX.uiClick();
           }
-          lo.weapon = wid;
-          this._saveProgress();
-          const op = this.getOp(this.briefingOpId);
-          if (op && this.missionState === "planning") {
-            op.weaponId = wid;
-            this._renderOperatorCards();
-          }
-          this._renderBriefing();
+          const liveOp = this.getOp(this.briefingOpId);
+          if (liveOp) { liveOp.weaponId = lo.weapon; this._renderOperatorCards(); }
+          document.getElementById("briefing-cash").textContent = "$" + this.progress.cash;
+          this._openSoldierPicker();
         });
       });
 
-      // 3. Tactical Utilities (5 cards)
       const uGrid = document.getElementById("util-grid");
-      uGrid.innerHTML = Object.values(window.UTILITIES).map((u) => {
+      const utilDefs = [
+        { id: "FLASHBANG", prop: "flash", key: "flash" },
+        { id: "C4", prop: "c4", key: "c4" },
+        { id: "SMOKE", prop: "smoke", key: "smoke" },
+        { id: "FRAG", prop: "frag", key: "frag" },
+        { id: "MEDKIT", prop: "medkit", key: "medkit" }
+      ];
+      uGrid.innerHTML = utilDefs.map((ud) => {
+        const u = window.UTILITIES[ud.id];
         const owned = this.progress.unlockedGear.includes(u.id) || this.progress.sandboxAll;
-        const canBuy = !owned && this.progress.cash >= u.cost;
-        const count = lo[u.prop] || (owned ? 1 : 0);
-        const tag = owned ? "×" + count : "$" + u.cost;
+        const cnt = lo[ud.prop] || 0;
+        const label = owned ? `×${cnt}` : `$${u.cost}`;
         return `
-          <button class="util-card ${owned ? "equipped" : "locked-item"} ${canBuy ? "can-buy" : ""}" data-util="${u.id}">
-            <span class="gear-tag">${tag}</span>
-            ${GEAR_SVGS[u.id]}
-            <div class="gear-name">${u.name.split(" ")[0]}</div>
-            <div class="gear-sub">${u.sub}</div>
+          <button class="bv7-gbtn ${owned && cnt > 0 ? "equipped" : ""} ${owned ? "" : "locked"}" data-util="${u.id}" data-prop="${ud.prop}">
+            ${DEVICE_SVGS[ud.key]}
+            <span class="bv7-gtxt">${label}</span>
           </button>`;
       }).join("");
 
-      uGrid.querySelectorAll(".util-card").forEach((card) => {
+      uGrid.querySelectorAll(".bv7-gbtn").forEach((card) => {
         card.addEventListener("click", () => {
-          window.SoundFX.unlock();
-          const uid = card.dataset.util;
-          const u = window.UTILITIES[uid];
-          const owned = this.progress.unlockedGear.includes(uid) || this.progress.sandboxAll;
+          const u = window.UTILITIES[card.dataset.util];
+          const prop = card.dataset.prop;
+          const owned = this.progress.unlockedGear.includes(u.id) || this.progress.sandboxAll;
           if (!owned) {
             if (this.progress.cash >= u.cost) {
               this.progress.cash -= u.cost;
-              this.progress.unlockedGear.push(uid);
-              lo[u.prop] = Math.max(1, lo[u.prop] || 1);
-              window.SoundFX.hostageSecured();
+              this.progress.unlockedGear.push(u.id);
+              lo[prop] = Math.max(1, lo[prop] || 0);
+              this._saveProgress();
+              window.SoundFX.radioChirp();
             } else {
               window.SoundFX.uiClick();
               return;
             }
           } else {
+            lo[prop] = ((lo[prop] || 0) + 1) % 4;
+            this._saveProgress();
             window.SoundFX.uiClick();
-            lo[u.prop] = (lo[u.prop] || 0) >= 3 ? 1 : (lo[u.prop] || 0) + 1;
           }
-          this._saveProgress();
-          if (this.missionState === "planning") this.loadMission(this.missionIdx, true);
-          this._renderBriefing();
+          const liveOp = this.getOp(this.briefingOpId);
+          if (liveOp) {
+            const bonus = this.progress.upgrades.stash ? 1 : 0;
+            liveOp[prop] = (lo[prop] || 0) + (lo[prop] > 0 ? bonus : 0);
+            this._renderOperatorCards();
+          }
+          document.getElementById("briefing-cash").textContent = "$" + this.progress.cash;
+          this._openSoldierPicker();
         });
       });
 
-      // 4. Squad Upgrades Strip
-      const upgStrip = document.getElementById("upgrade-strip");
-      upgStrip.innerHTML = window.SQUAD_UPGRADES.map((up) => {
-        const owned = !!this.progress.upgrades[up.id];
-        return `
-          <button class="upg-btn ${owned ? "owned" : ""}" data-upg="${up.id}">
-            <div><div class="upg-title">${up.name}</div><div class="upg-desc">${up.desc}</div></div>
-            <span class="upg-price">${owned ? "OWNED" : "$" + up.cost}</span>
-          </button>`;
-      }).join("");
-
-      upgStrip.querySelectorAll(".upg-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          window.SoundFX.unlock();
-          const id = btn.dataset.upg;
-          const up = window.SQUAD_UPGRADES.find((x) => x.id === id);
-          if (this.progress.upgrades[id] || this.progress.cash < up.cost) {
-            window.SoundFX.uiClick();
-            return;
-          }
-          this.progress.cash -= up.cost;
-          this.progress.upgrades[id] = true;
-          this._saveProgress();
-          window.SoundFX.hostageSecured();
-          if (this.missionState === "planning") this.loadMission(this.missionIdx, true);
-          this._renderBriefing();
-        });
-      });
-
-      const tpl = window.OPERATOR_TEMPLATES.find((t) => t.id === this.briefingOpId);
-      const wep = window.WEAPONS[lo.weapon];
-      document.getElementById("loadout-summary").innerHTML =
-        `<strong>${tpl.callsign} (${tpl.role})</strong>: ${wep.name} · ${lo.flash} Flash · ${lo.c4} C4 · ${lo.smoke} Smoke`;
-
-      // Draw crisp tactical preview on previewCanvas (no fog so briefing shows full blueprint!)
-      const pctx = this.previewCtx;
-      const pw = this.previewCanvas.width, ph = this.previewCanvas.height;
-      pctx.save();
-      pctx.clearRect(0, 0, pw, ph);
-      const sc = Math.min(pw / WORLD_W, ph / WORLD_H);
-      pctx.fillStyle = this.mission.theme === "dusk" ? "#b88255" : "#c8a87b";
-      pctx.fillRect(0, 0, pw, ph);
-      pctx.translate((pw - WORLD_W * sc) / 2, (ph - WORLD_H * sc) / 2);
-      pctx.scale(sc, sc);
-      this._renderWorld(pctx, true);
-      pctx.restore();
+      document.getElementById("bv7-picker").classList.remove("hidden");
     }
 
     // --- HUD Rendering ---
@@ -1542,81 +1748,385 @@
       this._renderTray();
     }
 
-    _gadgetList(op) {
-      const fragUnlocked = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
-      const medUnlocked = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
-      const list = [];
-      if (!op || !op.alive) return list;
-      if (op.flash > 0) list.push({ tool: "flash", ic: "⚡", name: "Flashbang", n: op.flash });
-      if (op.c4 > 0) list.push({ tool: "c4", ic: "💥", name: "C4", n: op.c4 });
-      if (op.smoke > 0) list.push({ tool: "smoke", ic: "☁", name: "Smoke", n: op.smoke });
-      if (fragUnlocked && op.frag > 0) list.push({ tool: "frag", ic: "💣", name: "Frag", n: op.frag });
-      if (medUnlocked && op.medkit > 0) list.push({ tool: "medkit", ic: "✚", name: "Medkit", n: op.medkit });
-      return list;
+    _getPlannedUsage(op, excludeWpIdx = -1) {
+      const used = { flash: 0, c4: 0, smoke: 0, frag: 0, medkit: 0 };
+      if (!op) return used;
+      for (let i = 0; i < op.path.length; i++) {
+        if (i === excludeWpIdx) continue;
+        const a = op.path[i].action;
+        if (a && used[a.type] != null) used[a.type]++;
+      }
+      return used;
+    }
+
+    _getRemainingGear(op, excludeWpIdx = -1) {
+      const fragOk = this.progress.unlockedGear.includes("FRAG") || this.progress.sandboxAll;
+      const medOk = this.progress.unlockedGear.includes("MEDKIT") || this.progress.sandboxAll;
+      const used = this._getPlannedUsage(op, excludeWpIdx);
+      if (!op || !op.alive) return { flash: 0, c4: 0, smoke: 0, frag: 0, medkit: 0 };
+      return {
+        flash: Math.max(0, (op.flash || 0) - used.flash),
+        c4: Math.max(0, (op.c4 || 0) - used.c4),
+        smoke: Math.max(0, (op.smoke || 0) - used.smoke),
+        frag: fragOk ? Math.max(0, (op.frag || 0) - used.frag) : 0,
+        medkit: medOk ? Math.max(0, (op.medkit || 0) - used.medkit) : 0
+      };
+    }
+
+    _getPinNumber(op, wpIndex) {
+      if (!op) return 1;
+      let n = 0;
+      for (let i = 0; i <= wpIndex && i < op.path.length; i++) {
+        if (op.path[i].action || op.path[i].pin) n++;
+      }
+      return Math.max(1, n);
+    }
+
+    _initGearBarDrag() {
+      const bar = document.getElementById("gear-bar");
+      const grip = document.getElementById("gear-grip");
+      if (!bar || !grip) return;
+
+      let drag = null;
+      const clampPos = (left, top) => {
+        const st = document.getElementById("stage").getBoundingClientRect();
+        const bw = bar.offsetWidth || 320;
+        const bh = bar.offsetHeight || 60;
+        return {
+          x: clamp(left, 8, Math.max(8, st.width - bw - 8)),
+          y: clamp(top, 42, Math.max(42, st.height - bh - 8))
+        };
+      };
+
+      const applySaved = () => {
+        try {
+          const raw = localStorage.getItem(GEARBAR_POS_KEY);
+          if (!raw) return false;
+          const p = JSON.parse(raw);
+          if (typeof p.x === "number" && typeof p.y === "number") {
+            const c = clampPos(p.x, p.y);
+            bar.style.left = c.x + "px";
+            bar.style.top = c.y + "px";
+            return true;
+          }
+        } catch {}
+        return false;
+      };
+      this._applySavedGearBarPos = applySaved;
+
+      grip.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        try { grip.setPointerCapture(e.pointerId); } catch {}
+        const br = bar.getBoundingClientRect();
+        const st = document.getElementById("stage").getBoundingClientRect();
+        drag = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          origL: br.left - st.left,
+          origT: br.top - st.top
+        };
+        bar.classList.add("dragging");
+      });
+
+      grip.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        e.stopPropagation();
+        const c = clampPos(drag.origL + (e.clientX - drag.startX), drag.origT + (e.clientY - drag.startY));
+        bar.style.left = c.x + "px";
+        bar.style.top = c.y + "px";
+      });
+
+      const endDrag = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        e.stopPropagation();
+        bar.classList.remove("dragging");
+        const st = document.getElementById("stage").getBoundingClientRect();
+        const br = bar.getBoundingClientRect();
+        let x = br.left - st.left;
+        let y = br.top - st.top;
+        // Gently snap to edges if within 22px
+        const bw = bar.offsetWidth || 320;
+        const bh = bar.offsetHeight || 60;
+        if (x < 28) x = 8;
+        else if (x > st.width - bw - 28) x = st.width - bw - 8;
+        if (y < 62) y = 42;
+        else if (y > st.height - bh - 28) y = st.height - bh - 8;
+        const c = clampPos(x, y);
+        bar.style.left = c.x + "px";
+        bar.style.top = c.y + "px";
+        try { localStorage.setItem(GEARBAR_POS_KEY, JSON.stringify({ x: Math.round(c.x), y: Math.round(c.y) })); } catch {}
+        drag = null;
+      };
+      grip.addEventListener("pointerup", endDrag);
+      grip.addEventListener("pointercancel", endDrag);
+
+      // Stop bar taps from ever reaching the canvas
+      bar.addEventListener("pointerdown", (e) => e.stopPropagation());
     }
 
     _renderTray() {
-      const tray = document.getElementById("op-tray");
-      if (!tray) return;
+      const bar = document.getElementById("gear-bar");
+      const items = document.getElementById("gear-items");
+      const who = document.getElementById("gear-who");
+      if (!bar || !items) return;
+
       const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
-      const show = this.trayOpen && op && op.alive && this.paused && this.missionState !== "victory" && this.missionState !== "defeat"
+      const show = this.trayOpen && op && op.alive && this.paused
+        && this.missionState !== "victory" && this.missionState !== "defeat"
         && document.getElementById("menu-sheet").classList.contains("hidden");
-      if (!show) { tray.classList.add("hidden"); return; }
-      const gadgets = this._gadgetList(op);
-      const pills = gadgets.map((gd) =>
-        `<button class="tray-pill ${this.activeTool === gd.tool ? "armed" : ""}" data-tool="${gd.tool}"><span class="tp-ic">${gd.ic}</span>${gd.name} ×${gd.n}</button>`
-      ).join("");
-      const html = `<div class="tray-title">${op.callsign}${gadgets.length ? "" : " · no gadgets left"}</div>
-        <div class="tray-row">${pills}<button class="tray-pill tray-clear" data-tool="clear">✕ Clear this path</button></div>`;
-      if (tray.dataset.html !== html) {
-        tray.dataset.html = html;
-        tray.innerHTML = html;
-        tray.querySelectorAll(".tray-pill").forEach((btn) => {
-          btn.addEventListener("click", () => {
+      if (!show) { bar.classList.add("hidden"); const _ct2 = document.getElementById("op-chip-tag"); if (_ct2) _ct2.style.opacity = "";
+        const chipTag = document.getElementById("op-chip-tag");
+        if (chipTag) chipTag.classList.remove("hidden"); return; }
+
+      const pinEdit = this.editingPin && this.editingPin.opId === op.id && op.path[this.editingPin.wpIndex]
+        ? this.editingPin : null;
+      const curAct = pinEdit ? op.path[pinEdit.wpIndex].action : null;
+      const rem = this._getRemainingGear(op, pinEdit ? pinEdit.wpIndex : -1);
+
+      who.textContent = pinEdit ? ("PIN " + this._getPinNumber(op, pinEdit.wpIndex)) : op.callsign;
+      who.classList.toggle("pin-mode", !!pinEdit);
+
+      const devKeys = ["flash", "c4", "smoke", "frag", "medkit"];
+      let html = devKeys.map((k) => {
+        const qty = rem[k];
+        const empty = qty <= 0;
+        const armed = this.activeTool === k || (curAct && curAct.type === k);
+        return `<button class="gear-sq ${empty ? "is-empty" : ""} ${armed ? "armed" : ""}" data-gear="${k}" aria-label="${k} (${qty})">${DEVICE_SVGS[k]}<span class="gear-qty">${qty}</span></button>`;
+      }).join("");
+
+      if (pinEdit) {
+        const sig1 = curAct && curAct.type === "wait_signal1";
+        const sig2 = curAct && curAct.type === "wait_signal2";
+        const hold = curAct && curAct.type === "hold";
+        html += `<span class="gear-sep"></span>`;
+        html += `<button class="gear-sq sig-btn-1 ${sig1 ? "current" : ""}" data-gear="wait_signal1" aria-label="Wait for Signal 1">${DEVICE_SVGS.wait_signal1}</button>`;
+        html += `<button class="gear-sq sig-btn-2 ${sig2 ? "current" : ""}" data-gear="wait_signal2" aria-label="Wait for Signal 2">${DEVICE_SVGS.wait_signal2}</button>`;
+        html += `<button class="gear-sq ${hold ? "current" : ""}" data-gear="hold" aria-label="Hold position">${DEVICE_SVGS.hold}</button>`;
+      }
+
+      html += `<span class="gear-sep"></span><button class="gear-sq gear-trash" data-gear="trash" aria-label="${pinEdit ? "Delete pin" : "Clear path"}">${DEVICE_SVGS.trash}</button>`;
+
+      if (items.dataset.html !== html) {
+        items.dataset.html = html;
+        items.innerHTML = html;
+        items.querySelectorAll(".gear-sq").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
             window.SoundFX.unlock(); window.SoundFX.uiClick();
-            const tool = btn.dataset.tool;
-            if (tool === "clear") {
-              const o = this.getOp(this.selectedOpId);
-              if (o) {
-                this.pathHistory.push({ opId: o.id, prevPath: o.path.map((p) => ({ ...p })) });
-                o.path = [];
-                o.holdingSync = null;
-                this.queuedThrows = this.queuedThrows.filter((t) => t.opId !== o.id);
-              }
-              this.closeSyncPop();
-              return;
-            }
-            if (tool === "medkit") {
-              this._useMedkitOnSelected();
-              this._renderTray();
-              return;
-            }
-            this.activeTool = this.activeTool === tool ? null : tool;
-            this._updateToolButtons();
+            this._onGearBarClick(btn.dataset.gear);
           });
         });
       }
-      tray.classList.remove("hidden");
-      // Position above the selected chip
-      const chip = document.querySelector(`.op-chip[data-op="${op.id}"]`);
-      const stage = document.getElementById("stage").getBoundingClientRect();
-      if (chip) {
-        const cr = chip.getBoundingClientRect();
-        const tw = tray.offsetWidth;
-        let left = cr.left - stage.left + cr.width / 2 - tw / 2;
-        left = Math.max(8, Math.min(left, stage.width - tw - 8));
-        tray.style.left = left + "px";
-        tray.style.bottom = (stage.bottom - cr.top + 8) + "px";
-        tray.style.setProperty("--arrow-x", (cr.left - stage.left + cr.width / 2 - left) + "px");
+
+      const wasHidden = bar.classList.contains("hidden");
+      bar.classList.remove("hidden"); const _ct = document.getElementById("op-chip-tag"); if (_ct) _ct.style.opacity = "0";
+      if (wasHidden && this._applySavedGearBarPos && !this._applySavedGearBarPos()) {
+        // Default initial position: bottom-left above chips, neatly clamped
+        const st = document.getElementById("stage").getBoundingClientRect();
+        bar.style.left = "10px";
+        bar.style.top = Math.max(46, st.height - (bar.offsetHeight || 60) - 68) + "px";
+      } else if (this._applySavedGearBarPos) {
+        // Re-clamp in case width changed when switching between operator and pin mode
+        const st = document.getElementById("stage").getBoundingClientRect();
+        const curL = parseFloat(bar.style.left) || 10;
+        const curT = parseFloat(bar.style.top) || (st.height - 128);
+        bar.style.left = clamp(curL, 8, Math.max(8, st.width - (bar.offsetWidth || 320) - 8)) + "px";
+        bar.style.top = clamp(curT, 42, Math.max(42, st.height - (bar.offsetHeight || 60) - 8)) + "px";
       }
+    }
+
+    _onGearBarClick(gear) {
+      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+      if (!op || !op.alive) return;
+      const pinEdit = this.editingPin && this.editingPin.opId === op.id && op.path[this.editingPin.wpIndex]
+        ? this.editingPin : null;
+
+      if (gear === "trash") {
+        if (pinEdit) {
+          const wp = op.path[pinEdit.wpIndex];
+          if (wp.action && wp.action.type === "c4" && wp.action.target && wp.action.target.doorId) {
+            const d = this.mission.doors.find((x) => x.id === wp.action.target.doorId);
+            if (d) d.c4Armed = false;
+          }
+          delete wp.action;
+          delete wp.pin;
+          this.editingPin = null;
+          this.activeTool = null;
+          this._updateToolButtons();
+        } else {
+          this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
+          op.path = [];
+          op.holdingSync = null;
+          this.queuedThrows = this.queuedThrows.filter((t) => t.opId !== op.id);
+          this.editingPin = null;
+          this.activeTool = null;
+          this._updateToolButtons();
+        }
+        return;
+      }
+
+      if (gear === "wait_signal1" || gear === "wait_signal2" || gear === "hold") {
+        if (!pinEdit) return;
+        const wp = op.path[pinEdit.wpIndex];
+        wp.action = gear === "hold" ? { type: "hold", holdSecs: 3.0 } : { type: gear };
+        this.activeTool = null;
+        this._updateToolButtons();
+        return;
+      }
+
+      // Check remaining inventory before assigning
+      const rem = this._getRemainingGear(op, pinEdit ? pinEdit.wpIndex : -1);
+      if ((rem[gear] || 0) <= 0) {
+        this.spawnCallout(op.x, op.y - 24, "NONE LEFT", "#9cb4cf");
+        return;
+      }
+
+      if (gear === "medkit") {
+        if (pinEdit) {
+          op.path[pinEdit.wpIndex].action = { type: "medkit" };
+          this.activeTool = null;
+          this._updateToolButtons();
+        } else {
+          this._useMedkitOnSelected();
+          this._renderTray();
+        }
+        return;
+      }
+
+      // Throwables (flash/smoke/frag) or C4 -> arm target picker
+      this.activeTool = this.activeTool === gear ? null : gear;
+      this._updateToolButtons();
+    }
+
+    _assignTargetToPin(type, tx, ty) {
+      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+      if (!op || !op.alive) return;
+      let wpIdx = -1;
+      if (this.editingPin && this.editingPin.opId === op.id && op.path[this.editingPin.wpIndex]) {
+        wpIdx = this.editingPin.wpIndex;
+      } else {
+        if (op.path.length === 0) op.path.push({ x: op.x, y: op.y, pin: true });
+        wpIdx = op.path.length - 1;
+        op.path[wpIdx].pin = true;
+      }
+      const rem = this._getRemainingGear(op, wpIdx);
+      if ((rem[type] || 0) <= 0) return;
+      op.path[wpIdx].action = { type, target: { x: tx, y: ty } };
+      this.editingPin = { opId: op.id, wpIndex: wpIdx };
+      window.SoundFX.uiClick();
+    }
+
+    _assignC4ToPin(wx, wy) {
+      const op = this.selectedOpId ? this.getOp(this.selectedOpId) : null;
+      if (!op || !op.alive) return;
+      let bestDoor = null, bestD = 95;
+      for (const d of this.mission.doors) {
+        if (d.open || d.blown) continue;
+        const dd = dist(wx, wy, d.x + d.w / 2, d.y + d.h / 2);
+        if (dd < bestD) { bestD = dd; bestDoor = d; }
+      }
+      if (!bestDoor) {
+        this.spawnCallout(wx, wy - 16, "TAP A DOOR", "#ffd37a");
+        return;
+      }
+      let wpIdx = -1;
+      if (this.editingPin && this.editingPin.opId === op.id && op.path[this.editingPin.wpIndex]) {
+        wpIdx = this.editingPin.wpIndex;
+      } else {
+        if (op.path.length === 0) op.path.push({ x: op.x, y: op.y, pin: true });
+        wpIdx = op.path.length - 1;
+        op.path[wpIdx].pin = true;
+      }
+      const rem = this._getRemainingGear(op, wpIdx);
+      if ((rem.c4 || 0) <= 0) return;
+      bestDoor.c4Armed = true;
+      op.path[wpIdx].action = {
+        type: "c4",
+        target: { x: bestDoor.x + bestDoor.w / 2, y: bestDoor.y + bestDoor.h / 2, doorId: bestDoor.id }
+      };
+      this.editingPin = { opId: op.id, wpIndex: wpIdx };
+      window.SoundFX.uiClick();
+    }
+
+    _actionPinAtScreen(sx, sy) {
+      for (const op of this.operators) {
+        if (!op.alive) continue;
+        for (let i = 0; i < op.path.length; i++) {
+          const wp = op.path[i];
+          if (!wp.action && !wp.pin) continue;
+          const sp = this.worldToScreen(wp.x, wp.y);
+          if (dist(sx, sy, sp.x, sp.y) <= 26) return { opId: op.id, wpIndex: i };
+        }
+      }
+      return null;
+    }
+
+    _pathSegmentAtScreen(sx, sy) {
+      let best = null, bestD = 24;
+      for (const op of this.operators) {
+        if (!op.alive || op.path.length === 0) continue;
+        const pts = [{ x: op.x, y: op.y }, ...op.path];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = this.worldToScreen(pts[i].x, pts[i].y);
+          const b = this.worldToScreen(pts[i + 1].x, pts[i + 1].y);
+          const vx = b.x - a.x, vy = b.y - a.y;
+          const len2 = vx * vx + vy * vy;
+          const t = len2 < 1 ? 0 : clamp(((sx - a.x) * vx + (sy - a.y) * vy) / len2, 0, 1);
+          const px = a.x + vx * t, py = a.y + vy * t;
+          const d = dist(sx, sy, px, py);
+          if (d < bestD) {
+            bestD = d;
+            best = {
+              opId: op.id,
+              insertIdx: i,
+              wx: pts[i].x + (pts[i + 1].x - pts[i].x) * t,
+              wy: pts[i].y + (pts[i + 1].y - pts[i].y) * t
+            };
+          }
+        }
+      }
+      return best;
+    }
+
+    _snapPointToOpPath(op, sx, sy, pinIdx) {
+      if (!op || !op.path.length) return null;
+      const pts = [{ x: op.x, y: op.y }, ...op.path];
+      let best = null, bestD = Infinity;
+      for (let i = 0; i < pts.length - 1; i++) {
+        // Skip segments directly using the pin being dragged if we have neighbors
+        if (pts.length > 2 && (i === pinIdx || i + 1 === pinIdx + 1)) {
+          // Allow sliding along the segment between its immediate neighbors
+          const prev = pts[Math.max(0, pinIdx)];
+          const next = pts[Math.min(pts.length - 1, pinIdx + 2)];
+          const a = this.worldToScreen(prev.x, prev.y);
+          const b = this.worldToScreen(next.x, next.y);
+          const vx = b.x - a.x, vy = b.y - a.y;
+          const len2 = vx * vx + vy * vy;
+          const t = len2 < 1 ? 0 : clamp(((sx - a.x) * vx + (sy - a.y) * vy) / len2, 0.05, 0.95);
+          return { x: prev.x + (next.x - prev.x) * t, y: prev.y + (next.y - prev.y) * t };
+        }
+        const a = this.worldToScreen(pts[i].x, pts[i].y);
+        const b = this.worldToScreen(pts[i + 1].x, pts[i + 1].y);
+        const vx = b.x - a.x, vy = b.y - a.y;
+        const len2 = vx * vx + vy * vy;
+        const t = len2 < 1 ? 0 : clamp(((sx - a.x) * vx + (sy - a.y) * vy) / len2, 0, 1);
+        const d = dist(sx, sy, a.x + vx * t, a.y + vy * t);
+        if (d < bestD) {
+          bestD = d;
+          best = { x: pts[i].x + (pts[i + 1].x - pts[i].x) * t, y: pts[i].y + (pts[i + 1].y - pts[i].y) * t };
+        }
+      }
+      return best;
     }
 
     _updateToolButtons() {
       const hints = {
-        flash: "Tap where to throw the flashbang",
-        smoke: "Tap where to throw the smoke",
-        frag: "Tap where to throw the frag grenade",
-        c4: "Tap a closed door to plant C4"
+        flash: "Tap where to throw",
+        smoke: "Tap where to throw",
+        frag: "Tap where to throw",
+        c4: "Tap a closed door for C4"
       };
       const hint = document.getElementById("arm-hint");
       if (this.activeTool && hints[this.activeTool]) {
@@ -1737,58 +2247,8 @@
       return false;
     }
 
-    openSyncPop(opId, wpIndex) {
-      const op = this.getOp(opId);
-      if (!op || !op.alive || !op.path.length || !this.paused) return;
-      this.syncPop = { opId, wpIndex: wpIndex == null ? op.path.length - 1 : wpIndex };
-      this.trayOpen = false;
-      const pop = document.getElementById("sync-pop");
-      pop.classList.remove("hidden");
-      const cur = op.path[this.syncPop.wpIndex] && op.path[this.syncPop.wpIndex].sync;
-      pop.querySelectorAll(".sync-opt").forEach((b) => {
-        const v = Number(b.dataset.sync);
-        b.classList.toggle("current", (v === 0 && !cur) || v === cur);
-      });
-      this._positionSyncPop();
-      this._renderTray();
-    }
-
-    closeSyncPop() {
-      this.syncPop = null;
-      const pop = document.getElementById("sync-pop");
-      if (pop) pop.classList.add("hidden");
-    }
-
-    _positionSyncPop() {
-      if (!this.syncPop) return;
-      const op = this.getOp(this.syncPop.opId);
-      const pop = document.getElementById("sync-pop");
-      if (!op || !op.path.length) { this.closeSyncPop(); return; }
-      const idx = Math.min(this.syncPop.wpIndex, op.path.length - 1);
-      const wp = op.path[idx];
-      const sp = this.worldToScreen(wp.x, wp.y);
-      const w = pop.offsetWidth || 190, h = pop.offsetHeight || 150;
-      let left = sp.x + 18;
-      if (left + w > this.view.cssW - 8) left = sp.x - 18 - w;
-      left = Math.max(8, left);
-      let top = sp.y - h / 2;
-      top = Math.max(44, Math.min(top, this.view.cssH - h - 8));
-      pop.style.left = left + "px";
-      pop.style.top = top + "px";
-    }
-
-    _applySyncChoice(code) {
-      if (!this.syncPop) return;
-      const op = this.getOp(this.syncPop.opId);
-      if (op && op.path.length) {
-        const idx = Math.min(this.syncPop.wpIndex, op.path.length - 1);
-        const wp = op.path[idx];
-        this.pathHistory.push({ opId: op.id, prevPath: op.path.map((p) => ({ ...p })) });
-        if (code === 0) delete wp.sync;
-        else wp.sync = code;
-      }
-      this.closeSyncPop();
-    }
+    closeSyncPop() { this.editingPin = null; }
+    _positionSyncPop() {}
 
     // --- First-run coach marks ---
     _maybeStartCoach() {
@@ -1807,7 +2267,7 @@
     _renderCoach() {
       const steps = [
         "Drag from a soldier to draw his path",
-        "Tap a soldier for grenades and C4",
+        "Tap a path to drop action pins & pick gear",
         "Hit START RAID"
       ];
       const i = this.coachStep || 0;
@@ -2136,12 +2596,23 @@
           }
         }
 
-        // Movement along waypoints
-        if (op.holdingSync === null && op.path.length > 0) {
+        // Sequential Action Pins + Wall-Sliding + Stuck-Operator Timeout Fix
+        if (op.actionPause > 0) {
+          op.actionPause = Math.max(0, op.actionPause - dt);
+        } else if (op.holdTimer > 0) {
+          op.holdTimer = Math.max(0, op.holdTimer - dt);
+        } else if (op.holdingSync === null && op.path.length > 0) {
           const wp = op.path[0];
           const d = dist(op.x, op.y, wp.x, wp.y);
-          if (d < 10) {
-            if (wp.sync) { op.holdingSync = wp.sync; delete wp.sync; }
+          if (d < 12) {
+            op.stuckTimer = 0;
+            if (wp.sync) {
+              op.holdingSync = wp.sync;
+              delete wp.sync;
+              this.actionLog.push({ time: +this.elapsed.toFixed(2), opId: op.id, type: "wait_signal" + op.holdingSync });
+            } else if (wp.action) {
+              this._executePinAction(op, wp.action);
+            }
             op.path.shift();
           } else {
             const ang = Math.atan2(wp.y - op.y, wp.x - op.x);
@@ -2150,12 +2621,35 @@
             const ny = op.y + Math.sin(ang) * step;
             const hitDoor = this._findBlockingDoor(nx, ny, OP_RADIUS + 4);
             if (hitDoor) {
+              op.stuckTimer = 0;
               this._interactDoor(op, hitDoor, dt);
             } else {
+              const prevX = op.x, prevY = op.y;
               op.x = nx; op.y = ny;
               this._resolveEntityCollisions(op, OP_RADIUS);
-              op.walkPhase += dt * 11;
-              if (!op.targetEnemyId) op.angle = lerpAngle(op.angle, ang, dt * 12);
+              let moved = dist(op.x, op.y, prevX, prevY);
+              // Wall-sliding around corners if blocked straight ahead
+              if (moved < step * 0.25) {
+                for (const off of [0.7, -0.7, 1.3, -1.3]) {
+                  op.x = prevX + Math.cos(ang + off) * step;
+                  op.y = prevY + Math.sin(ang + off) * step;
+                  this._resolveEntityCollisions(op, OP_RADIUS);
+                  const m2 = dist(op.x, op.y, prevX, prevY);
+                  if (m2 > moved + 0.15) { moved = m2; break; }
+                }
+              }
+              if (moved < step * 0.18) {
+                op.stuckTimer = (op.stuckTimer || 0) + dt;
+                if (op.stuckTimer >= 1.5) {
+                  op.stuckTimer = 0;
+                  this.spawnCallout(op.x, op.y - 24, "BLOCKED", "#ff9844");
+                  op.path.shift();
+                }
+              } else {
+                op.stuckTimer = 0;
+                op.walkPhase += dt * 11;
+                if (!op.targetEnemyId) op.angle = lerpAngle(op.angle, ang, dt * 12);
+              }
             }
           }
         }
@@ -2306,6 +2800,54 @@
       }
 
       this._updateHud();
+    }
+
+    _executePinAction(op, act) {
+      if (!act || !act.type) return;
+      this.actionLog.push({ time: +this.elapsed.toFixed(2), opId: op.id, type: act.type, target: act.target ? { ...act.target } : null });
+      if (act.type === "flash" || act.type === "smoke" || act.type === "frag") {
+        if ((op[act.type] || 0) > 0 && act.target) {
+          this._launchProjectile(op, act.type, op.x, op.y, act.target.x, act.target.y);
+          op.actionPause = 0.25;
+        }
+      } else if (act.type === "c4") {
+        if ((op.c4 || 0) > 0) {
+          let door = act.target && act.target.doorId ? this.mission.doors.find((d) => d.id === act.target.doorId) : null;
+          if (!door || door.open || door.blown) {
+            let bestD = 140;
+            for (const d of this.mission.doors) {
+              if (d.open || d.blown) continue;
+              const dd = dist(op.x, op.y, d.x + d.w / 2, d.y + d.h / 2);
+              if (dd < bestD) { bestD = dd; door = d; }
+            }
+          }
+          if (door && !door.open && !door.blown) {
+            op.c4--;
+            this._detonateDoorC4(door);
+            this._renderOperatorCards();
+            op.actionPause = 0.35;
+          }
+        }
+      } else if (act.type === "medkit") {
+        if ((op.medkit || 0) > 0) {
+          op.medkit--;
+          op.hp = Math.min(op.maxHp, op.hp + 45);
+          window.SoundFX.medkitHeal();
+          this._spawnRing(op.x, op.y, "#38c96b", 40);
+          this.spawnCallout(op.x, op.y - 24, "+45 HP", "#38c96b");
+          this._renderOperatorCards();
+          op.actionPause = 0.25;
+        }
+      } else if (act.type === "wait_signal1") {
+        op.holdingSync = 1;
+        this.spawnCallout(op.x, op.y - 24, "HOLD SIG 1", "#54a8ff");
+      } else if (act.type === "wait_signal2") {
+        op.holdingSync = 2;
+        this.spawnCallout(op.x, op.y - 24, "HOLD SIG 2", "#f6a24a");
+      } else if (act.type === "hold") {
+        op.holdTimer = act.holdSecs || 3.0;
+        this.spawnCallout(op.x, op.y - 24, "HOLDING", "#cbd8e8");
+      }
     }
 
     _findBlockingDoor(x, y, r) {
@@ -3084,7 +3626,17 @@
         ctx.lineTo(last.x + Math.cos(ang - 2.45) * 14, last.y + Math.sin(ang - 2.45) * 14);
         ctx.closePath(); ctx.fill();
 
-        for (const p of pts) if (p.sync) this._drawSyncBadge(ctx, p.x, p.y, p.sync);
+        let pinNum = 0;
+        for (let idx = 0; idx < op.path.length; idx++) {
+          const p = op.path[idx];
+          if (p.pin || p.action) {
+            pinNum++;
+            const isSel = this.selectedPin && this.selectedPin.opId === op.id && this.selectedPin.idx === idx;
+            this._drawActionPin(ctx, op, p, pinNum, isSel);
+          } else if (p.sync) {
+            this._drawSyncBadge(ctx, p.x, p.y, p.sync);
+          }
+        }
         ctx.restore();
       }
 
@@ -3166,6 +3718,91 @@
 
         ctx.restore();
       }
+    }
+
+    _drawActionPin(ctx, op, wp, num, isSelected) {
+      const act = wp.action;
+      const type = act ? act.type : null;
+      const color = op.color;
+
+      if (act && act.target) {
+        const tx = act.target.x, ty = act.target.y;
+        const arcColor = type === "flash" ? "#ffffff" : type === "c4" ? "#ff5244" : type === "smoke" ? "#cbd8e8" : "#ff9844";
+        ctx.save();
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(wp.x, wp.y);
+        if (type === "c4") {
+          ctx.lineTo(tx, ty);
+        } else {
+          const mx = (wp.x + tx) / 2, my = (wp.y + ty) / 2 - Math.min(44, dist(wp.x, wp.y, tx, ty) * 0.25);
+          ctx.quadraticCurveTo(mx, my, tx, ty);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = arcColor;
+        ctx.strokeStyle = "#10141a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tx, ty, type === "c4" ? 6.5 : 5.5, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(wp.x, wp.y);
+      ctx.rotate(-this.cam.angle);
+      const r = isSelected ? 15 : 13;
+
+      if (isSelected) {
+        ctx.strokeStyle = "#f2c94c";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#111824";
+      ctx.strokeStyle = type === "wait_signal2" ? "#f28c28" : color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (type === "flash") {
+        ctx.fillStyle = "#ffe866";
+        ctx.beginPath(); ctx.moveTo(1, -7); ctx.lineTo(-4, 1); ctx.lineTo(0, 1); ctx.lineTo(-1, 7); ctx.lineTo(4, -1); ctx.lineTo(0, -1); ctx.closePath(); ctx.fill();
+      } else if (type === "c4") {
+        ctx.fillStyle = "#e88a3c"; ctx.fillRect(-6, -4, 12, 8);
+        ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+      } else if (type === "smoke") {
+        ctx.fillStyle = "#cbd8e8";
+        ctx.beginPath(); ctx.arc(-3, 1, 4, 0, Math.PI * 2); ctx.arc(3, 1, 3.5, 0, Math.PI * 2); ctx.arc(0, -2, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (type === "frag") {
+        ctx.fillStyle = "#7a9e6a"; ctx.beginPath(); ctx.arc(0, 1, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ffe082"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(3, -8); ctx.stroke();
+      } else if (type === "medkit") {
+        ctx.fillStyle = "#56e39f"; ctx.fillRect(-2, -6, 4, 12); ctx.fillRect(-6, -2, 12, 4);
+      } else if (type === "wait_signal1" || type === "wait_signal2") {
+        ctx.fillStyle = type === "wait_signal1" ? "#3b9eff" : "#f28c28";
+        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(type === "wait_signal1" ? "1" : "2", 0, 0.5);
+      } else if (type === "hold") {
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(-4.5, -5, 3, 10); ctx.fillRect(1.5, -5, 3, 10);
+      } else {
+        ctx.fillStyle = "#f2c94c"; ctx.font = "900 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("+", 0, 0.5);
+      }
+
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#0e131b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(10, -10, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 8.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(num), 10, -9.5);
+      ctx.restore();
     }
 
     _drawSyncBadge(ctx, x, y, num) {

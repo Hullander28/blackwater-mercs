@@ -21,7 +21,7 @@
       <!-- SLIM TOP OVERLAY BAR -->
       <header id="top-bar">
         <div class="top-left">
-          <button class="mission-pill" id="mission-pill" title="Campaign &amp; Armory">
+          <button class="mission-pill" id="mission-pill" title="Missions &amp; Squad">
             <span class="pill-diamond">◆</span>
             <span id="mission-title-hud">COMPOUND RAID</span>
           </button>
@@ -32,7 +32,7 @@
           <span id="hud-bomb" class="bomb-pill hidden">💣 <span id="hud-bomb-time">75s</span></span>
         </div>
         <div class="top-controls">
-          <button id="btn-play" class="hud-btn hud-btn-go" title="Execute / Pause (Space)">
+          <button id="btn-play" class="hud-btn hud-btn-go planning" title="Execute / Pause (Space)">
             <span id="btn-play-icon">▶</span><span class="btn-label" id="btn-play-label">START RAID</span>
           </button>
           <button id="btn-menu" class="hud-btn hud-btn-menu" title="Menu" aria-label="Menu" aria-expanded="false">
@@ -41,9 +41,9 @@
         </div>
       </header>
 
-      <!-- Contextual hint (only while a gadget is armed) -->
+      <!-- Contextual hint (only while picking a target for a device/pin) -->
       <div id="arm-hint" class="arm-hint hidden" role="status">
-        <span id="arm-hint-text">Tap where to throw the flashbang</span>
+        <span id="arm-hint-text">Tap where to throw</span>
         <button id="arm-cancel" class="arm-cancel">Cancel</button>
       </div>
 
@@ -53,14 +53,17 @@
         <button id="btn-autoplan" class="plan-btn" title="Draw a suggested plan">AUTO PLAN</button>
       </div>
 
-      <!-- Contextual gadget tray (appears above the selected operator chip) -->
-      <div id="op-tray" class="op-tray hidden" role="dialog" aria-label="Operator gadgets"></div>
-
-      <!-- Sync popover at the end of a path -->
-      <div id="sync-pop" class="sync-pop hidden" role="dialog" aria-label="Signal options">
-        <button class="sync-opt" data-sync="1"><span class="sig-dot sig-1">1</span>Wait for signal 1</button>
-        <button class="sync-opt" data-sync="2"><span class="sig-dot sig-2">2</span>Wait for signal 2</button>
-        <button class="sync-opt" data-sync="0"><span class="sig-dot sig-0">▶</span>Go now</button>
+      <!-- Movable Icon-Only Gear Bar (for selected operator or active path action pin) -->
+      <div id="gear-bar" class="gear-bar hidden" role="toolbar" aria-label="Operator gear bar">
+        <div id="gear-grip" class="gear-grip" title="Drag to move" aria-label="Drag to move gear bar">
+          <span id="gear-who" class="gear-who">ALPHA</span>
+          <svg class="grip-dots" viewBox="0 0 12 20" aria-hidden="true">
+            <circle cx="3" cy="4" r="1.5"/><circle cx="9" cy="4" r="1.5"/>
+            <circle cx="3" cy="10" r="1.5"/><circle cx="9" cy="10" r="1.5"/>
+            <circle cx="3" cy="16" r="1.5"/><circle cx="9" cy="16" r="1.5"/>
+          </svg>
+        </div>
+        <div id="gear-items" class="gear-items"></div>
       </div>
 
       <!-- Minimal Camera Cluster: compass + fit -->
@@ -76,10 +79,10 @@
         <button id="cam-reset" class="cam-btn" title="Recenter &amp; Fit Map (0)" aria-label="Fit map">⛶</button>
       </div>
 
-      <!-- Tactical Pin Picker Popover -->
+      <!-- Tactical Map Pin Picker Popover (long-press map) -->
       <div id="pin-picker" class="pin-picker hidden" role="dialog" aria-label="Place Tactical Pin">
         <div class="pin-picker-header">
-          <span>PLACE PIN</span>
+          <span>PLACE MAP PIN</span>
           <button id="pin-picker-close" class="pin-x-btn" title="Close" aria-label="Close">✕</button>
         </div>
         <div class="pin-picker-grid">
@@ -113,40 +116,40 @@
         <div id="menu-main" class="menu-main">
           <div class="menu-head"><span class="menu-title">Menu</span></div>
           <div class="menu-scroll">
-          <div class="menu-cols">
-          <div class="menu-col">
-            <div class="menu-group-label">Game</div>
-            <div class="menu-group">
-              <button id="btn-speed" class="menu-row"><span class="mr-label">Speed</span><span class="seg"><span id="seg-normal" class="seg-opt on">Normal</span><span id="seg-fast" class="seg-opt">Fast</span></span></button>
-              <button id="btn-fog" class="menu-row"><span class="mr-label">Fog of war</span><span id="sw-fog" class="switch on" aria-hidden="true"></span></button>
-              <button id="btn-mute" class="menu-row"><span class="mr-label">Sound</span><span id="sw-sound" class="switch on" aria-hidden="true"></span></button>
+            <div class="menu-cols">
+              <div class="menu-col">
+                <div class="menu-group-label">Game</div>
+                <div class="menu-group">
+                  <button id="btn-speed" class="menu-row"><span class="mr-label">Speed</span><span class="seg"><span id="seg-normal" class="seg-opt on">Normal</span><span id="seg-fast" class="seg-opt">Fast</span></span></button>
+                  <button id="btn-fog" class="menu-row"><span class="mr-label">Fog of war</span><span id="sw-fog" class="switch on" aria-hidden="true"></span></button>
+                  <button id="btn-mute" class="menu-row"><span class="mr-label">Sound</span><span id="sw-sound" class="switch on" aria-hidden="true"></span></button>
+                </div>
+                <div class="menu-group-label">Help</div>
+                <div class="menu-group">
+                  <button id="btn-help" class="menu-row"><span class="mr-label">How to play</span><span class="mr-chev">›</span></button>
+                </div>
+              </div>
+              <div class="menu-col">
+                <div class="menu-group-label">Mission</div>
+                <div class="menu-group">
+                  <button id="btn-briefing" class="menu-row"><span class="mr-label">Change loadout</span><span class="mr-chev">›</span></button>
+                  <button id="btn-reset" class="menu-row"><span class="mr-label">Restart mission</span><span class="mr-chev">›</span></button>
+                  <button id="btn-clear-all" class="menu-row"><span class="mr-label">Clear all paths</span></button>
+                  <button id="btn-menu-clearpins" class="menu-row"><span class="mr-label">Clear map pins</span></button>
+                  <button id="btn-quit" class="menu-row"><span class="mr-label">Quit to mission select</span><span class="mr-chev">›</span></button>
+                </div>
+              </div>
             </div>
-            <div class="menu-group-label">Help</div>
-            <div class="menu-group">
-              <button id="btn-help" class="menu-row"><span class="mr-label">How to play</span><span class="mr-chev">›</span></button>
-            </div>
           </div>
-          <div class="menu-col">
-          <div class="menu-group-label">Mission</div>
-            <div class="menu-group">
-              <button id="btn-briefing" class="menu-row"><span class="mr-label">Change loadout</span><span class="mr-chev">›</span></button>
-              <button id="btn-reset" class="menu-row"><span class="mr-label">Restart mission</span><span class="mr-chev">›</span></button>
-              <button id="btn-clear-all" class="menu-row"><span class="mr-label">Clear all paths</span></button>
-              <button id="btn-menu-clearpins" class="menu-row"><span class="mr-label">Clear pins</span></button>
-              <button id="btn-quit" class="menu-row"><span class="mr-label">Quit to mission select</span><span class="mr-chev">›</span></button>
-            </div>
-          </div>
-          </div>
-          </div>
-            <button id="btn-menu-resume" class="menu-resume">Resume</button>
+          <button id="btn-menu-resume" class="menu-resume">Resume</button>
         </div>
         <div id="menu-howto" class="menu-howto hidden">
           <div class="menu-head"><span class="menu-title">How to play</span></div>
           <div class="howto-steps">
-            <div class="howto-step"><span class="howto-num">1</span><span class="howto-ic">✎</span><span><b>Draw paths.</b> Drag from a soldier to plan where he goes.</span></div>
-            <div class="howto-step"><span class="howto-num">2</span><span class="howto-ic">◉</span><span><b>Pick grenades.</b> Tap a soldier to see his flashbangs, C4 and smoke.</span></div>
-            <div class="howto-step"><span class="howto-num">3</span><span class="howto-ic">⚑</span><span><b>Sync a breach.</b> End a path at a door, then choose “Wait for signal”.</span></div>
-            <div class="howto-step"><span class="howto-num">4</span><span class="howto-ic">▶</span><span><b>Start the raid.</b> Tap START RAID, then send signals when your team is ready.</span></div>
+            <div class="howto-step"><span class="howto-num">1</span><span class="howto-ic">✎</span><span><b>Draw paths.</b> Drag from a soldier to plan his route.</span></div>
+            <div class="howto-step"><span class="howto-num">2</span><span class="howto-ic">●</span><span><b>Drop action pins.</b> Tap anywhere on a path to add a numbered pin, then pick a device or signal from the movable gear bar.</span></div>
+            <div class="howto-step"><span class="howto-num">3</span><span class="howto-ic">◎</span><span><b>Aim &amp; chain.</b> Tap where to throw or which door to breach. Soldiers execute pins 1, 2, 3 in order.</span></div>
+            <div class="howto-step"><span class="howto-num">4</span><span class="howto-ic">▶</span><span><b>Start the raid.</b> Tap START RAID, then tap Signal 1 or 2 when your team is ready.</span></div>
           </div>
           <div class="howto-actions">
             <button id="btn-replay-coach" class="menu-secondary">Replay tips</button>
@@ -167,85 +170,91 @@
           </div>
         </div>
       </div>
-
     </main>
   </div>
 
-  <!-- CAMPAIGN BRIEFING & EXPANDED ARMORY MODAL -->
+  <!-- STEP-BASED OPENING MENU (MISSIONS -> SQUAD / UPGRADES) -->
   <div id="briefing-modal" class="modal-overlay">
-    <div class="briefing-shell">
-      <div class="briefing-topbar">
-        <div class="brand">
+    <div class="briefing-v7">
+      <div class="bv7-top">
+        <div class="bv7-top-left">
+          <button id="bv7-back" class="bv7-icon-btn hidden" aria-label="Back">←</button>
           <svg class="brand-emblem" viewBox="0 0 32 32" aria-hidden="true">
             <path d="M16 3C16 3 7 13.5 7 20.5C7 25.5 11 29 16 29C21 29 25 25.5 25 20.5C25 13.5 16 3 16 3Z" fill="#e8eef6"/>
             <path d="M16 9.5C16 9.5 11.2 16 11.2 20.3C11.2 23 13.3 25 16 25C18.7 25 20.8 23 20.8 20.3C20.8 16 16 9.5 16 9.5Z" fill="#0a111a"/>
           </svg>
-          <div class="brand-text">
-            <div class="brand-title">BLACKWATER MERCS</div>
-            <div class="brand-sub">CONTRACT OPS</div>
-          </div>
+          <h1 id="bv7-heading" class="bv7-heading">Select Mission</h1>
         </div>
-        <div class="mission-pill static-pill">
-          <span class="pill-diamond">◆</span>
-          <span>CAMPAIGN &amp; ARMORY</span>
-          <span class="pill-diamond">◆</span>
+        <div id="bv7-tabs" class="bv7-tabs hidden">
+          <button class="bv7-tab active" data-step="squad">Squad</button>
+          <button class="bv7-tab" data-step="upgrades">Upgrades</button>
         </div>
-        <div class="briefing-top-right">
-          <div class="cash-pill" id="briefing-cash" title="Contract Cash">$0</div>
-          <button id="btn-unlock-all" class="sandbox-btn" title="Sandbox: Unlock All 8 Contracts">UNLOCK ALL</button>
-          <button id="btn-close-briefing" class="hud-btn" title="Close Briefing" aria-label="Close briefing">✕</button>
+        <div class="bv7-top-right">
+          <div class="cash-pill" id="briefing-cash" title="Contract Cash">$450</div>
+          <button id="btn-unlock-all" class="bv7-ghost-btn" title="Unlock all missions &amp; gear">Unlock all</button>
+          <button id="btn-close-briefing" class="bv7-icon-btn" title="Close" aria-label="Close">✕</button>
         </div>
       </div>
 
-      <div class="briefing-body">
-        <!-- Left Pane: 8-Mission Campaign Selector & Live Tactical Preview -->
-        <div class="briefing-left">
-          <div class="section-label">SELECT CONTRACT</div>
-          <div class="campaign-grid" id="campaign-grid"></div>
-
-          <div class="preview-frame">
-            <canvas id="previewCanvas" width="560" height="320"></canvas>
-            <div class="preview-banner" id="preview-banner">COMPOUND RAID · 7 HOSTILES</div>
-          </div>
-
-          <p id="briefing-desc" class="briefing-desc"></p>
+      <!-- STEP 1: MISSIONS -->
+      <section id="bv7-step-missions" class="bv7-body">
+        <div id="campaign-grid" class="bv7-mission-row"></div>
+        <div class="bv7-mission-info">
+          <div id="bv7-mission-title" class="bv7-m-title">Compound Raid</div>
+          <div id="bv7-mission-obj" class="bv7-m-obj">Neutralize all 7 hostiles · Reward $350</div>
         </div>
+      </section>
 
-        <!-- Right Pane: Expanded Armory (Weapons + Utilities + Squad Upgrades) -->
-        <div class="briefing-right">
-          <div class="armory-head">
-            <div class="section-label">ARMORY <span class="sec-hint">· TAP TO EQUIP</span></div>
-            <div class="briefing-op-bar">
-              <div id="briefing-op-tabs" class="briefing-op-tabs"></div>
+      <!-- STEP 2: SQUAD -->
+      <section id="bv7-step-squad" class="bv7-body hidden">
+        <div id="bv7-squad-grid" class="bv7-squad-grid"></div>
+      </section>
+
+      <!-- STEP 2B: UPGRADES -->
+      <section id="bv7-step-upgrades" class="bv7-body hidden">
+        <div id="upgrade-strip" class="bv7-upgrades-grid"></div>
+      </section>
+
+      <!-- SOLDIER PICKER OVERLAY (inside briefing) -->
+      <div id="bv7-picker" class="bv7-picker hidden" role="dialog" aria-label="Soldier loadout">
+        <div class="bv7-picker-card">
+          <div class="bv7-picker-head">
+            <div class="bv7-picker-who">
+              <img id="bv7-picker-img" class="bv7-picker-img" src="" alt="" />
+              <div>
+                <div id="bv7-picker-name" class="bv7-picker-name">ALPHA</div>
+                <div id="bv7-picker-role" class="bv7-picker-role">BREACHER</div>
+              </div>
             </div>
+            <button id="bv7-picker-done" class="bv7-done-btn">Done</button>
           </div>
-          <div class="weapon-grid" id="weapon-grid"></div>
-
-          <div class="util-grid" id="util-grid"></div>
-
-          <div class="upgrade-strip" id="upgrade-strip"></div>
-
-          <div class="briefing-footer">
-            <div id="loadout-summary" class="loadout-summary"></div>
-            <button id="btn-deploy" class="deploy-btn">▶ DEPLOY</button>
-          </div>
+          <div class="bv7-picker-section">Weapon</div>
+          <div id="weapon-grid" class="bv7-weapon-row"></div>
+          <div class="bv7-picker-section">Gear</div>
+          <div id="util-grid" class="bv7-util-row"></div>
         </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE FOOTER -->
+      <div class="bv7-footer">
+        <button id="bv7-next-squad" class="bv7-sec-btn">Squad &amp; Gear ›</button>
+        <button id="btn-deploy" class="bv7-deploy-btn">DEPLOY</button>
       </div>
     </div>
   </div>
 
   <!-- END-OF-MISSION OVERLAY -->
   <div id="result-modal" class="modal-overlay hidden">
-    <div class="result-card">
+    <div class="result-card result-v7">
       <div id="result-badge" class="result-badge">MISSION ACCOMPLISHED</div>
       <div id="result-stars" class="result-stars">★★★</div>
       <div id="result-subtitle" class="result-subtitle">COMPOUND CLEARED</div>
       <div id="result-cash-earned" class="result-cash-earned">+$350 CONTRACT CASH</div>
       <div id="result-stats" class="result-stats"></div>
       <div class="result-actions">
-        <button id="btn-res-replay" class="res-btn">↺ REPLAY</button>
-        <button id="btn-res-loadout" class="res-btn">⚙ ARMORY</button>
-        <button id="btn-res-next" class="res-btn res-btn-primary">NEXT ▶</button>
+        <button id="btn-res-replay" class="res-btn">↺ Replay</button>
+        <button id="btn-res-loadout" class="res-btn">Squad</button>
+        <button id="btn-res-next" class="res-btn res-btn-primary">Next Mission ›</button>
       </div>
     </div>
   </div>

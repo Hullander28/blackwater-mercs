@@ -1704,3 +1704,567 @@ body.menu-open .plan-actions, body.menu-open .operator-chips, body.menu-open .ca
 .pin-opt { min-height: 44px; }
 .pin-x-btn { min-width: 44px; min-height: 44px; }
 .op-chip { width: 48px; height: 48px; }
+
+
+/* =====================================================================
+   v7 — MOVABLE ICON GEAR BAR, ACTION PINS & CLEAN STEP-BASED OPENING MENU
+   ===================================================================== */
+
+/* Movable Icon-Only Gear Bar */
+.gear-bar {
+  position: absolute;
+  left: 10px;
+  top: calc(100% - 122px);
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px 5px 4px;
+  border-radius: 14px;
+  background: rgba(10, 17, 26, 0.92);
+  border: 1px solid rgba(90, 130, 180, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  touch-action: none;
+  user-select: none;
+}
+.gear-bar.dragging {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(230, 168, 69, 0.7);
+}
+.gear-grip {
+  width: 44px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.gear-grip:active { cursor: grabbing; background: rgba(255, 255, 255, 0.1); }
+.gear-who {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  color: #a8c0dc;
+  line-height: 1;
+  max-width: 42px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gear-who.pin-mode { color: #ffd37a; }
+.grip-dots { width: 12px; height: 20px; fill: #6e88a8; }
+
+.gear-items {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.gear-sep {
+  width: 1px;
+  height: 30px;
+  background: rgba(120, 150, 190, 0.28);
+  margin: 0 1px;
+}
+.gear-sq {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(110, 145, 190, 0.35);
+  background: rgba(20, 34, 54, 0.92);
+  color: #eef4fc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.08s, border-color 0.12s, background 0.12s;
+}
+.gear-sq:active { transform: scale(0.94); }
+.gear-sq svg { width: 26px; height: 26px; display: block; }
+.gear-sq.armed, .gear-sq.current {
+  background: #1b462b;
+  border-color: #38c96b;
+  box-shadow: 0 0 0 1px rgba(56, 201, 107, 0.45);
+}
+.gear-sq.is-empty {
+  opacity: 0.34;
+  background: rgba(14, 22, 34, 0.7);
+  border-color: rgba(80, 100, 130, 0.22);
+}
+.gear-sq.gear-trash {
+  background: rgba(58, 22, 26, 0.72);
+  border-color: rgba(224, 53, 53, 0.4);
+  color: #ff8a8a;
+}
+.gear-sq.sig-btn-1 { border-color: rgba(37, 137, 255, 0.65); }
+.gear-sq.sig-btn-2 { border-color: rgba(242, 140, 40, 0.65); }
+.gear-qty {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #08101a;
+  border: 1px solid rgba(130, 165, 205, 0.55);
+  color: #f4f8ff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+}
+.gear-sq.is-empty .gear-qty { color: #788da6; border-color: rgba(90, 110, 135, 0.35); }
+body.menu-open .gear-bar { visibility: hidden; }
+
+/* =====================================================================
+   STEP-BASED OPENING MENU (CLEAN, HIGH-LEGIBILITY AT 915x412+)
+   ===================================================================== */
+.briefing-v7 {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  height: 100%;
+  max-height: 540px;
+  background: #0b1320;
+  border: 1px solid rgba(80, 115, 160, 0.45);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+}
+
+.bv7-top {
+  height: 56px;
+  min-height: 56px;
+  padding: 0 14px;
+  background: #09101a;
+  border-bottom: 1px solid rgba(60, 90, 130, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bv7-top-left, .bv7-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bv7-heading {
+  font-size: 20px;
+  font-weight: 800;
+  color: #f3f7fc;
+  letter-spacing: 0.2px;
+  margin: 0;
+}
+.bv7-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(90, 125, 170, 0.4);
+  background: #132134;
+  color: #eef4fc;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bv7-ghost-btn {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(90, 125, 170, 0.4);
+  background: #132134;
+  color: #c9dbf0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bv7-ghost-btn.active {
+  background: #1d4a2d;
+  border-color: #38c96b;
+  color: #fff;
+}
+.bv7-tabs {
+  display: inline-flex;
+  background: #132134;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 4px;
+}
+.bv7-tab {
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #9bb3cf;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bv7-tab.active {
+  background: #eaf0f8;
+  color: #091019;
+}
+.briefing-v7 .cash-pill {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 15px;
+  border-radius: 999px;
+}
+
+.bv7-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+/* Step 1: Horizontal Row of Clean Mission Cards */
+.bv7-mission-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.bv7-mcard {
+  flex: 0 0 202px;
+  scroll-snap-align: start;
+  background: #111f32;
+  border: 2px solid rgba(70, 105, 150, 0.45);
+  border-radius: 12px;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #eef4fc;
+}
+.bv7-mcard.active {
+  border-color: #e6a845;
+  background: #182b44;
+  box-shadow: 0 0 0 1px rgba(230, 168, 69, 0.45);
+}
+.bv7-mcard.locked { opacity: 0.48; cursor: not-allowed; }
+.bv7-thumb {
+  width: 100%;
+  height: 102px;
+  border-radius: 8px;
+  background: #bfa177;
+  display: block;
+  object-fit: cover;
+}
+.bv7-mcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bv7-mcard-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f3f7fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bv7-mcard-stars {
+  font-size: 14px;
+  color: #e6a845;
+  flex-shrink: 0;
+}
+.bv7-mission-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 4px;
+}
+.bv7-m-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #f4f8ff;
+  white-space: nowrap;
+}
+.bv7-m-obj {
+  font-size: 15px;
+  font-weight: 600;
+  color: #b4c8e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Step 2: 4 Clean Soldier Cards */
+.bv7-squad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.bv7-scard {
+  background: #111f32;
+  border: 2px solid rgba(70, 105, 150, 0.45);
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: #f3f7fc;
+}
+.bv7-scard.team-blue { border-color: rgba(37, 137, 255, 0.55); }
+.bv7-scard.team-orange { border-color: rgba(242, 140, 40, 0.55); }
+.bv7-scard:active { transform: scale(0.97); }
+.bv7-sport {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: #0a111a;
+}
+.bv7-sname { font-size: 16px; font-weight: 800; letter-spacing: 0.6px; }
+.bv7-scard.team-blue .bv7-sname { color: #67b3ff; }
+.bv7-scard.team-orange .bv7-sname { color: #f8a956; }
+.bv7-swep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+}
+.bv7-swep svg { width: 100%; max-width: 112px; height: 34px; }
+.bv7-swep-name { font-size: 14px; font-weight: 700; color: #dbe6f5; }
+
+/* Step 2B: Upgrades */
+.bv7-upgrades-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.bv7-ucard {
+  background: #111f32;
+  border: 2px solid rgba(70, 105, 150, 0.45);
+  border-radius: 14px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: #f3f7fc;
+  min-height: 150px;
+}
+.bv7-ucard.owned {
+  background: #133122;
+  border-color: #38c96b;
+}
+.bv7-utitle { font-size: 18px; font-weight: 800; }
+.bv7-udesc { font-size: 14px; color: #b4c8e0; line-height: 1.35; }
+.bv7-uprice {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(230, 168, 69, 0.16);
+  color: #ffd37a;
+  font-size: 14px;
+  font-weight: 800;
+}
+.bv7-ucard.owned .bv7-uprice {
+  background: rgba(56, 201, 107, 0.2);
+  color: #5ee38d;
+}
+
+/* Soldier Loadout Picker Overlay */
+.bv7-picker {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(6, 10, 17, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.bv7-picker-card {
+  width: 100%;
+  max-width: 780px;
+  background: #0e1929;
+  border: 1px solid rgba(90, 125, 170, 0.5);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bv7-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bv7-picker-who { display: flex; align-items: center; gap: 10px; }
+.bv7-picker-img { width: 46px; height: 46px; border-radius: 50%; background: #091019; }
+.bv7-picker-name { font-size: 18px; font-weight: 800; color: #f4f8ff; }
+.bv7-picker-role { font-size: 14px; font-weight: 600; color: #9ab2ce; }
+.bv7-done-btn {
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 10px;
+  background: #e8eef6;
+  color: #091019;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.bv7-picker-section {
+  font-size: 14px;
+  font-weight: 800;
+  color: #9bb3cf;
+}
+.bv7-weapon-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.bv7-wbtn {
+  min-height: 76px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(80, 115, 160, 0.45);
+  background: #132338;
+  color: #eef4fc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.bv7-wbtn.equipped { border-color: #e6a845; background: #1d314b; }
+.bv7-wbtn.locked { opacity: 0.72; }
+.bv7-wbtn.can-buy { border-color: #38c96b; opacity: 1; }
+.bv7-wbtn svg { width: 100%; height: 28px; }
+.bv7-wname { font-size: 14px; font-weight: 800; white-space: nowrap; }
+.bv7-wprice { font-size: 12px; font-weight: 800; color: #ffd37a; }
+
+.bv7-util-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.bv7-gbtn {
+  min-height: 60px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(80, 115, 160, 0.45);
+  background: #132338;
+  color: #eef4fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.bv7-gbtn.equipped { border-color: #38c96b; background: #163626; }
+.bv7-gbtn.locked { opacity: 0.7; }
+.bv7-gbtn svg { width: 24px; height: 24px; flex-shrink: 0; }
+.bv7-gtxt { font-size: 14px; font-weight: 800; }
+
+/* Footer */
+.bv7-footer {
+  height: 64px;
+  min-height: 64px;
+  padding: 0 16px;
+  background: #09101a;
+  border-top: 1px solid rgba(60, 90, 130, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.bv7-sec-btn {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(100, 135, 180, 0.45);
+  background: #15253a;
+  color: #eef4fc;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bv7-deploy-btn {
+  height: 46px;
+  min-width: 148px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 12px;
+  background: #228b4c;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(34, 139, 76, 0.35);
+}
+.bv7-deploy-btn:active { transform: scale(0.97); }
+
+/* Cleaner Victory / Fail Card */
+.result-v7 {
+  max-width: 480px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  border-color: rgba(230, 168, 69, 0.6);
+}
+.result-v7 .result-badge { font-size: 22px; letter-spacing: 1px; }
+.result-v7 .result-subtitle { font-size: 15px; margin-top: 2px; }
+.result-v7 .result-cash-earned { font-size: 16px; margin: 8px 0 12px; }
+.result-v7 .stat-val { font-size: 18px; }
+.result-v7 .stat-lbl { font-size: 13px; letter-spacing: 0.4px; }
+.result-v7 .res-btn { min-height: 46px; font-size: 15px; border-radius: 10px; }
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .briefing-v7 { max-height: 100%; border-radius: 12px; }
+  .bv7-top { height: 50px; min-height: 50px; }
+  .bv7-body { padding: 10px 14px 6px; gap: 8px; }
+  .bv7-thumb { height: 92px; }
+  .bv7-scard { padding: 10px 8px; gap: 6px; }
+  .bv7-sport { width: 58px; height: 58px; }
+  .bv7-footer { height: 58px; min-height: 58px; }
+  .bv7-picker-card { padding: 10px 14px; gap: 8px; }
+  .bv7-wbtn { min-height: 64px; }
+  .bv7-gbtn { min-height: 50px; }
+}
+
+/* v7 final polish: 44px close button + hide chip-tag when gear bar is open */
+#btn-close-briefing { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
+#stage:has(#gear-bar:not(.hidden)) .chip-tag { opacity: 0; pointer-events: none; }
