@@ -1,5 +1,5 @@
 // Offline-first PWA Service Worker for Blackwater Mercs v2
-const CACHE_NAME = "blackwater-mercs-v7-1";
+const CACHE_NAME = "blackwater-mercs-v8";
 const ASSETS = [
   "./",
   "./index.html",

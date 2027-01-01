@@ -1132,4 +1132,63 @@
       }
     }
   ];
+// v8 Tutorial mission: "Training: Kill House" (kept separate so campaign indices never shift)
+  window.TUTORIAL_MISSION = {
+    id: 99,
+    tutorial: true,
+    code: "T0",
+    title: "TRAINING: KILL HOUSE",
+    banner: "TRAINING · KILL HOUSE",
+    temp: "30°C",
+    reward: 0,
+    theme: "daylight",
+    objectivePrimary: "CLEAR THE KILL HOUSE",
+    objectiveSecondary: "PRACTICE TARGETS",
+    description: "A small training house with practice targets that never shoot back.",
+    type: "clear",
+    compoundBounds: { x: 250, y: 90, w: 700, h: 540 },
+    walls: [
+      { x: 380, y: 140, w: 480, h: T },
+      { x: 380, y: 140, w: T, h: 360 },
+      { x: 842, y: 140, w: T, h: 360 },
+      { x: 612, y: 140, w: T, h: 360 },
+      { x: 380, y: 482, w: 120, h: T },
+      { x: 560, y: 482, w: 52, h: T },
+      { x: 630, y: 482, w: 80, h: T },
+      { x: 770, y: 482, w: 90, h: T }
+    ],
+    doors: [
+      { id: "td1", x: 500, y: 482, w: 60, h: T, orientation: "h", reinforced: false },
+      { id: "td2", x: 710, y: 482, w: 60, h: T, orientation: "h", reinforced: true }
+    ],
+    props: {
+      rugs: [
+        { x: 440, y: 200, w: 120, h: 80, color: "#586242" },
+        { x: 680, y: 200, w: 120, h: 80, color: "#752a25" }
+      ],
+      vehicles: [],
+      desks: [],
+      crates: [
+        { x: 410, y: 420, w: 36, h: 32 },
+        { x: 800, y: 420, w: 34, h: 34 }
+      ],
+      barrels: [{ x: 590, y: 180, r: 12 }],
+      fuelBarrels: [],
+      palms: [{ x: 200, y: 200, r: 28 }, { x: 1000, y: 480, r: 26 }],
+      rocks: [{ x: 300, y: 560, r: 10 }]
+    },
+    spawns: [
+      { opId: "alpha", x: 420, y: 600, angle: -Math.PI / 2 },
+      { opId: "bravo", x: 905, y: 612, angle: -2.6 }
+    ],
+    enemies: [
+      { id: "t1", x: 500, y: 300, angle: Math.PI / 2, hp: 40, archetype: "rifleman", dummy: true },
+      { id: "t2", x: 735, y: 280, angle: Math.PI / 2, hp: 40, archetype: "rifleman", dummy: true },
+      { id: "t3", x: 770, y: 390, angle: 2.2, hp: 40, archetype: "rifleman", dummy: true }
+    ],
+    hostages: [],
+    intel: [],
+    bombs: [],
+    autoPlan: null
+  };
 })();

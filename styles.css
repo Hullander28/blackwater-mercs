@@ -2268,3 +2268,45 @@ body.menu-open .gear-bar { visibility: hidden; }
 /* v7 final polish: 44px close button + hide chip-tag when gear bar is open */
 #btn-close-briefing { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
 #stage:has(#gear-bar:not(.hidden)) .chip-tag { opacity: 0; pointer-events: none; }
+
+/* ===== v8 interactive tutorial ===== */
+.tut-prompt, .tut-complete { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(4, 8, 14, 0.62); padding: 12px; }
+.tut-prompt.hidden, .tut-complete.hidden, .tut-layer.hidden, .tut-ring.hidden, .tut-nudge.hidden, .tut-next.hidden { display: none !important; }
+.tut-prompt-card, .tut-complete-card { background: #0e1a2b; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.55); color: #eef4fc; padding: 22px 26px; }
+.tut-prompt-card { width: min(460px, 92vw); text-align: center; }
+.tut-prompt-kicker { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: #e6a845; margin-bottom: 6px; }
+.tut-prompt-title { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+.tut-prompt-text { font-size: 17px; line-height: 1.4; color: #c9d7e8; margin-bottom: 18px; }
+.tut-prompt-actions, .tut-complete-actions { display: flex; justify-content: center; gap: 12px; }
+.tut-btn-ghost, .tut-btn-primary { min-height: 50px; min-width: 120px; padding: 0 22px; border-radius: 12px; font-size: 17px; font-weight: 800; cursor: pointer; }
+.tut-btn-ghost { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #e6eef8; }
+.tut-btn-primary { background: #2e9e57; border: 1px solid #3fbf6c; color: #fff; }
+
+.tut-layer { position: absolute; inset: 0; z-index: 35; pointer-events: none; }
+.tut-ring { position: absolute; border: 3px solid #ffd35a; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255, 211, 90, 0.25), 0 0 22px rgba(255, 211, 90, 0.75); animation: tutPulse 1.3s ease-in-out infinite; pointer-events: none; }
+@keyframes tutPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.14); opacity: 0.75; } }
+.tut-card { position: absolute; left: 0; top: 0; width: 330px; max-width: calc(100% - 16px); pointer-events: auto; background: rgba(12, 22, 36, 0.96); border: 1px solid rgba(140, 180, 230, 0.4); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); color: #f1f6fc; padding: 10px 14px 10px; transition: left 0.18s ease, top 0.18s ease; }
+.tut-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tut-step-label { font-size: 13px; font-weight: 800; letter-spacing: 0.6px; color: #e6a845; text-transform: uppercase; }
+.tut-skip { min-height: 44px; padding: 0 8px; background: none; border: none; color: #9fb3ca; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.tut-text { font-size: 18px; line-height: 1.3; font-weight: 700; margin: 2px 0 6px; }
+.tut-nudge { font-size: 15px; line-height: 1.3; color: #ffd37a; background: rgba(255, 211, 122, 0.1); border-radius: 8px; padding: 6px 9px; margin-bottom: 6px; }
+.tut-card-bottom { display: flex; align-items: center; justify-content: space-between; min-height: 8px; }
+.tut-dots { display: flex; gap: 5px; }
+.tut-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.22); display: inline-block; }
+.tut-dots i.on { background: #e6a845; }
+.tut-dots i.done { background: rgba(230, 168, 69, 0.5); }
+.tut-next { min-height: 44px; padding: 0 18px; border-radius: 10px; background: #1f6fd1; border: 1px solid #3b8cf0; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+
+.tut-complete-card { width: min(560px, 94vw); }
+.tut-complete-title { font-size: 26px; font-weight: 900; text-align: center; color: #6fe39a; margin-bottom: 14px; }
+.tut-complete-rows { display: grid; gap: 8px; margin-bottom: 18px; }
+.tut-crow { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 1.3; color: #dbe6f3; }
+.tut-crow b { color: #fff; }
+.tut-cic { flex: 0 0 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #182b44; border: 1px solid rgba(120,160,210,0.35); font-size: 20px; color: #ffd35a; }
+
+.bv7-mcard.tut-card-mission { border-color: rgba(230, 168, 69, 0.7); background: #1a2740; }
+.bv7-mcard.tut-card-mission .bv7-mcard-stars { font-size: 12px; letter-spacing: 1px; background: #e6a845; color: #1a1406; border-radius: 6px; padding: 2px 6px; font-weight: 900; }
+body.tut-active #btn-autoplan { display: none; }
+body.tut-dim #cam-controls, body.tut-dim #plan-actions { opacity: 0.45; }
+

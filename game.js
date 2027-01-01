@@ -358,6 +358,7 @@
       this._buildBriefingStatic();
       this.loadMission(0, true);
       this.openBriefing();
+      this._maybeShowTutorialPrompt();
 
       this._lastTime = performance.now();
       this._loop = this._loop.bind(this);
@@ -417,6 +418,7 @@
 
       byId("btn-reset").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.uiClick();
+        if (this.isTutorial) { this.startTutorial(); return; }
         this.loadMission(this.missionIdx, false);
       });
 
@@ -431,6 +433,8 @@
       byId("btn-deploy").addEventListener("click", () => {
         window.SoundFX.unlock(); window.SoundFX.radioChirp();
         this._enterImmersive();
+        if (this.tutorialSelected) { this.startTutorial(); return; }
+        if (this.isTutorial) { this.isTutorial = false; this.loadMission(this.missionIdx, false); }
         this.closeBriefing();
         this._maybeStartCoach();
       });
@@ -496,6 +500,7 @@
       byId("btn-quit").addEventListener("click", () => {
         window.SoundFX.uiClick();
         this.closeMenu();
+        if (this.isTutorial) { this._exitTutorial(true); return; }
         this.loadMission(this.missionIdx, false);
         this.openBriefing();
       });
@@ -509,6 +514,21 @@
         this.closeMenu();
         this._startCoach();
       });
+      byId("btn-play-tutorial").addEventListener("click", () => { window.SoundFX.uiClick(); this.startTutorial(); });
+      byId("tut-prompt-play").addEventListener("click", () => { window.SoundFX.unlock(); window.SoundFX.uiClick(); this.startTutorial(); });
+      byId("tut-prompt-skip").addEventListener("click", () => { window.SoundFX.uiClick(); this._hideTutorialPrompt(); });
+      byId("tut-skip").addEventListener("click", () => { window.SoundFX.uiClick(); this._exitTutorial(true); });
+      byId("tut-next").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        if (this.tutorial && this.tutorial.active && this.tutorial.step === 0) { this.tutorial.step = 1; this._renderTutorial(); }
+      });
+      byId("tut-done-start").addEventListener("click", () => {
+        window.SoundFX.uiClick();
+        this._exitTutorial(false);
+        this.closeBriefing();
+      });
+      byId("tut-done-missions").addEventListener("click", () => { window.SoundFX.uiClick(); this._exitTutorial(true); });
+
       byId("coach-next").addEventListener("click", () => { window.SoundFX.uiClick(); this._coachNext(); });
       byId("coach-skip").addEventListener("click", () => { window.SoundFX.uiClick(); this._endCoach(); });
 
@@ -574,6 +594,7 @@
       byId("btn-res-replay").addEventListener("click", () => {
         window.SoundFX.uiClick();
         byId("result-modal").classList.add("hidden");
+        if (this.isTutorial) { this.startTutorial(); return; }
         this.loadMission(this.missionIdx, false);
       });
       byId("btn-res-loadout").addEventListener("click", () => {
@@ -1072,7 +1093,7 @@
         if (e.type === "pointercancel" || this.wasMultiTouch) return;
         if (drewId) {
           const dop = this.getOp(drewId);
-          if (dop && this.paused && dop.path.length >= 2 && this._pathEndsAtDoor(dop)) {
+          if (dop && this.paused && dop.path.length >= 2 && this._pathEndsAtDoor(dop) && !(this.tutorial && this.tutorial.active)) {
             const idx = dop.path.length - 1;
             dop.path[idx].pin = true;
             this.editingPin = { opId: dop.id, wpIndex: idx };
@@ -1157,7 +1178,7 @@
     // --- Mission Loading ---
     loadMission(idx, keepBriefingOpen) {
       this.missionIdx = idx;
-      const src = window.MISSIONS[idx];
+      const src = this.isTutorial ? window.TUTORIAL_MISSION : window.MISSIONS[idx];
       this.mission = {
         ...src,
         walls: src.walls.map((w) => ({ ...w })),
@@ -1249,6 +1270,7 @@
       document.getElementById("mission-title-hud").textContent = this.mission.title;
       document.getElementById("result-modal").classList.add("hidden");
 
+      if (this.isTutorial) this._applyTutorialSetup();
       if (!keepBriefingOpen) this._renderBriefing();
     }
 
@@ -1303,6 +1325,7 @@
       if (this.missionState === "victory" || this.missionState === "defeat") return;
       this.paused = !this.paused;
       if (!this.paused && this.missionState === "planning") {
+        if (this.isTutorial) this._tutorialExtendPaths();
         this.missionState = "running";
         window.SoundFX.radioChirp();
         this.spawnCallout(WORLD_W / 2, 74, "WEAPONS FREE!", "#ffd37a");
@@ -1322,6 +1345,7 @@
     }
 
     executeGoCode(code) {
+      if (this.tutorial && code === 1) this.tutorial.signalSent = true;
       let released = false;
       for (const op of this.operators) {
         if (op.holdingSync === code) {
@@ -1489,6 +1513,29 @@
       return url;
     }
 
+    _getTutorialThumb() {
+      if (this._tutThumb) return this._tutThumb;
+      const m = window.TUTORIAL_MISSION;
+      const c = document.createElement('canvas');
+      c.width = 200; c.height = 114;
+      const ctx = c.getContext('2d');
+      const sx = 200 / WORLD_W, sy = 114 / WORLD_H;
+      ctx.fillStyle = '#cfb185'; ctx.fillRect(0, 0, 200, 114);
+      ctx.fillStyle = '#b89c74'; ctx.fillRect(398 * sx, 158 * sy, 444 * sx, 324 * sy);
+      ctx.fillStyle = '#705d44';
+      for (const w of m.walls) ctx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+      for (const d of m.doors) { ctx.fillStyle = d.reinforced ? '#8d99a8' : '#a8703a'; ctx.fillRect(d.x * sx, d.y * sy, Math.max(3, d.w * sx), Math.max(3, d.h * sy)); }
+      ctx.fillStyle = '#e03535';
+      for (const en of m.enemies) { ctx.beginPath(); ctx.arc(en.x * sx, en.y * sy, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#2589ff';
+      for (const sp of m.spawns) { ctx.beginPath(); ctx.arc(sp.x * sx, sp.y * sy, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(10,17,26,0.82)'; ctx.fillRect(0, 86, 200, 28);
+      ctx.fillStyle = '#ffd35a'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('KILL HOUSE', 100, 100);
+      this._tutThumb = c.toDataURL('image/png');
+      return this._tutThumb;
+    }
+
     _renderBriefing() {
       document.getElementById("briefing-cash").textContent = "$" + this.progress.cash;
       const sbBtn = document.getElementById("btn-unlock-all");
@@ -1513,13 +1560,21 @@
 
       if (step === "missions") {
         const campGrid = document.getElementById("campaign-grid");
-        campGrid.innerHTML = window.MISSIONS.map((m, idx) => {
+        const tutDone = this._tutFlag("bm_tutorial_done_v8");
+        const tutCard = `<button class="bv7-mcard tut-card-mission ${this.tutorialSelected ? "active" : ""}" data-mission="tut">
+              <img class="bv7-thumb" src="${this._getTutorialThumb()}" alt="Tutorial" />
+              <div class="bv7-mcard-foot">
+                <span class="bv7-mcard-name">TUTORIAL</span>
+                <span class="bv7-mcard-stars">${tutDone ? "✓ DONE" : "2 MIN"}</span>
+              </div>
+            </button>`;
+        campGrid.innerHTML = tutCard + window.MISSIONS.map((m, idx) => {
           const unlocked = this.isMissionUnlocked(idx);
           const stars = this.progress.stars[idx] || 0;
           const badge = unlocked ? ("★".repeat(stars) + "☆".repeat(3 - stars)) : "🔒";
           const thumb = this._getMissionThumb(idx);
           return `
-            <button class="bv7-mcard ${idx === this.missionIdx ? "active" : ""} ${unlocked ? "" : "locked"}" data-mission="${idx}">
+            <button class="bv7-mcard ${idx === this.missionIdx && !this.tutorialSelected ? "active" : ""} ${unlocked ? "" : "locked"}" data-mission="${idx}">
               <img class="bv7-thumb" src="${thumb}" alt="${m.title}" />
               <div class="bv7-mcard-foot">
                 <span class="bv7-mcard-name">${m.title}</span>
@@ -1530,16 +1585,23 @@
 
         campGrid.querySelectorAll(".bv7-mcard").forEach((card) => {
           card.addEventListener("click", () => {
+            window.SoundFX.unlock(); window.SoundFX.uiClick();
+            if (card.dataset.mission === "tut") { this.tutorialSelected = true; this._renderBriefing(); return; }
             const idx = Number(card.dataset.mission);
             if (!this.isMissionUnlocked(idx)) return;
-            window.SoundFX.unlock(); window.SoundFX.uiClick();
+            this.tutorialSelected = false;
             this.loadMission(idx, false);
           });
         });
 
-        document.getElementById("bv7-mission-title").textContent = this.mission.title;
-        document.getElementById("bv7-mission-obj").textContent =
-          `${this.mission.objectivePrimary} · ${this.mission.enemies.length} hostiles · $${this.mission.reward}`;
+        if (this.tutorialSelected) {
+          document.getElementById("bv7-mission-title").textContent = "Training: Kill House";
+          document.getElementById("bv7-mission-obj").textContent = "2-minute guided tutorial · Learn paths, pins & signals";
+        } else {
+          document.getElementById("bv7-mission-title").textContent = this.mission.title;
+          document.getElementById("bv7-mission-obj").textContent =
+            `${this.mission.objectivePrimary} · ${this.mission.enemies.length} hostiles · ${this.mission.reward}`;
+        }
       }
 
       if (step === "squad") {
@@ -1815,6 +1877,7 @@
       this._applySavedGearBarPos = applySaved;
 
       grip.addEventListener("pointerdown", (e) => {
+        if (this.isTutorial) this._tutGearMoved = true;
         e.stopPropagation();
         e.preventDefault();
         try { grip.setPointerCapture(e.pointerId); } catch {}
@@ -1920,9 +1983,25 @@
         });
       }
 
+      if (this.isTutorial && this.tutorial && !this._tutGearMoved) {
+        const stT = document.getElementById("stage").getBoundingClientRect();
+        bar.classList.remove("hidden");
+        // Dock along the bottom edge, between the operator chips and UNDO, so the doors stay visible
+        const chipsR = document.getElementById("operator-cards").getBoundingClientRect();
+        const undoR = document.getElementById("plan-actions").getBoundingClientRect();
+        const bw = bar.offsetWidth || 420, bh = bar.offsetHeight || 60;
+        const lo = chipsR.right - stT.left + 12;
+        const hi = undoR.left - stT.left - 12;
+        let lx = lo + Math.max(0, (hi - lo - bw) / 2);
+        if (bw > hi - lo) lx = Math.max(8, hi - bw);
+        bar.style.left = Math.round(lx) + "px";
+        bar.style.top = Math.max(46, stT.height - bh - 8) + "px";
+      }
       const wasHidden = bar.classList.contains("hidden");
       bar.classList.remove("hidden"); const _ct = document.getElementById("op-chip-tag"); if (_ct) _ct.style.opacity = "0";
-      if (wasHidden && this._applySavedGearBarPos && !this._applySavedGearBarPos()) {
+      if (this.isTutorial && this.tutorial && !this._tutGearMoved) {
+        // tutorial placement already applied above
+      } else if (wasHidden && this._applySavedGearBarPos && !this._applySavedGearBarPos()) {
         // Default initial position: bottom-left above chips, neatly clamped
         const st = document.getElementById("stage").getBoundingClientRect();
         bar.style.left = "10px";
@@ -2426,6 +2505,7 @@
     }
 
     _loop(now) {
+      if (this.tutorial && this.tutorial.active) this._tickTutorial();
       const frameMs = now - this._lastTime;
       if (frameMs > 0 && frameMs < 200) {
         this.frameTimes.push(frameMs);
@@ -2697,6 +2777,7 @@
       // 3. Update Enemies (including Patrol Guards, Shotgunners, Heavy Gunners)
       for (const en of this.enemies) {
         if (!en.alive) continue;
+        if (en.dummy) continue;
         if (en.fireCooldown > 0) en.fireCooldown -= dt;
         if (en.muzzleTimer > 0) en.muzzleTimer -= dt;
         if (en.stunTimer > 0) { en.stunTimer -= dt; continue; }
@@ -3160,6 +3241,7 @@
     }
 
     _finishMission(victory, subtitle) {
+      if (this.isTutorial) { if (victory) this._finishTutorial(); else { this.startTutorial(); } return; }
       this.missionState = victory ? "victory" : "defeat";
       this.paused = true;
       this._updateHud();
@@ -3282,6 +3364,7 @@
       ctx.scale(S, S);
       ctx.translate(-this.cam.x, -this.cam.y);
       this._renderWorld(ctx, false);
+      if (this._drawTutorialHints) this._drawTutorialHints(ctx);
       ctx.restore();
 
       if (this.renderer) {
@@ -3929,7 +4012,363 @@
         ctx.fillText("!", u.x, u.y - 18);
       }
     }
+    // ======================= v8 INTERACTIVE TUTORIAL =======================
+    _tutFlag(key) { try { return localStorage.getItem(key) === "1"; } catch { return false; } }
+    _tutSetFlag(key) { try { localStorage.setItem(key, "1"); } catch {} }
+
+    _maybeShowTutorialPrompt() {
+      if (this._tutFlag("bm_tutorial_prompt_v8")) return;
+      this._tutSetFlag("bm_tutorial_prompt_v8");
+      try { localStorage.setItem("bm_coach_v6", "1"); } catch {}
+      document.getElementById("tut-prompt").classList.remove("hidden");
+    }
+
+    _hideTutorialPrompt() { document.getElementById("tut-prompt").classList.add("hidden"); }
+
+    loadTutorial() {
+      this.isTutorial = true;
+      this.tutorialSelected = true;
+      this.loadMission(this.missionIdx, true);
+    }
+
+    _applyTutorialSetup() {
+      this.operators = this.operators.filter((o) => o.id === "alpha" || o.id === "bravo");
+      for (const op of this.operators) {
+        op.flash = Math.max(op.flash, 2);
+        op.c4 = Math.max(op.c4, 2);
+      }
+      this.selectedOpId = null;
+      this.trayOpen = false;
+      this.editingPin = null;
+      if (this._fogBeforeTutorial == null) this._fogBeforeTutorial = this.fogEnabled;
+      this.fogEnabled = false;
+      this._updateFogOfWar();
+      document.getElementById("mission-title-hud").textContent = this.mission.title;
+      this._renderOperatorCards();
+      this._updateHud();
+    }
+
+    startTutorial() {
+      this._hideTutorialPrompt();
+      this.closeMenu();
+      document.getElementById("result-modal").classList.add("hidden");
+      document.getElementById("tut-complete").classList.add("hidden");
+      this.loadTutorial();
+      this.closeBriefing();
+      this.tutorial = { active: true, step: 0, nudge: "", nudgeUntil: 0, camZoom0: this.cam.zoom, camAngle0: this.cam.angle, signalSent: false, done: false };
+      document.body.classList.add("tut-active", "tut-dim");
+      document.getElementById("tut-layer").classList.remove("hidden");
+      this._renderTutorial();
+    }
+
+    _exitTutorial(toMissions) {
+      this.tutorial = null;
+      this.isTutorial = false;
+      this.tutorialSelected = false;
+      document.body.classList.remove("tut-active", "tut-dim");
+      document.getElementById("tut-layer").classList.add("hidden");
+      document.getElementById("tut-complete").classList.add("hidden");
+      if (this._fogBeforeTutorial != null) { this.fogEnabled = this._fogBeforeTutorial; this._fogBeforeTutorial = null; }
+      const idx = toMissions ? this.missionIdx : 0;
+      this.loadMission(idx, false);
+      this.openBriefing("missions");
+    }
+
+    _tutSteps() {
+      return [
+        { text: "Pinch to zoom, twist to spin the map.", next: true },
+        { text: "Tap Alpha to select him." },
+        { text: "Drag from Alpha to the front door to draw his path." },
+        { text: "Tap on his path to drop a pin." },
+        { text: "Pick the flashbang, then tap inside the room to throw it." },
+        { text: "Now draw Bravo's path to the steel door and drop a pin there." },
+        { text: "Give Bravo's pin the C4, then tap the steel door." },
+        { text: "Add another pin and choose Signal 1, so he waits for your call." },
+        { text: "Tap START RAID." },
+        { text: "Bravo is ready. Tap Signal 1 to breach!" },
+        { text: "Watch your team clear the targets." }
+      ];
+    }
+
+    // Tutorial: paths that stop at a door continue inside the room so the team clears the targets.
+    _tutorialExtendPaths() {
+      const inside = { td1: { x: 505, y: 330 }, td2: { x: 740, y: 330 } };
+      for (const op of this.operators) {
+        if (!op.path.length) continue;
+        const end = op.path[op.path.length - 1];
+        for (const id of ["td1", "td2"]) {
+          const c = this._tutDoorCenter(id);
+          if (dist(end.x, end.y, c.x, c.y) < 120 && end.y > c.y - 10) {
+            op.path.push({ x: c.x, y: c.y + 4 });
+            op.path.push({ x: c.x, y: c.y - 40 });
+            op.path.push({ ...inside[id] });
+          }
+        }
+      }
+    }
+
+    _tutDoor(id) { return this.mission.doors.find((d) => d.id === id); }
+    _tutDoorCenter(id) { const d = this._tutDoor(id); return { x: d.x + d.w / 2, y: d.y + d.h / 2 }; }
+    _tutPins(op) { return op ? op.path.map((p, i) => ({ p, i })).filter((x) => x.p.pin || x.p.action) : []; }
+    _tutNearDoor(op, id, r = 110) {
+      if (!op || !op.path.length) return false;
+      const c = this._tutDoorCenter(id);
+      return op.path.some((p) => dist(p.x, p.y, c.x, c.y) < r);
+    }
+
+    _tutSatisfied(step) {
+      const A = this.getOp("alpha"), B = this.getOp("bravo");
+      const t = this.tutorial;
+      switch (step) {
+        case 0: return Math.abs(this.cam.zoom - t.camZoom0) > 0.12 || Math.abs(normAngle(this.cam.angle - t.camAngle0)) > 0.15;
+        case 1: return this.selectedOpId === "alpha" || (A && A.path.length > 0);
+        case 2: return !!A && A.path.length >= 2 && this._tutNearDoor(A, "td1", 130);
+        case 3: return !!A && this._tutPins(A).length >= 1;
+        case 4: return !!A && A.path.some((p) => p.action && p.action.type === "flash" && p.action.target);
+        case 5: return !!B && B.path.length >= 2 && this._tutNearDoor(B, "td2", 130) && this._tutPins(B).length >= 1;
+        case 6: return !!B && B.path.some((p) => p.action && p.action.type === "c4" && p.action.target && p.action.target.doorId === "td2");
+        case 7: return !!B && B.path.some((p) => p.action && p.action.type === "wait_signal1");
+        case 8: return this.missionState === "running" || !this.paused;
+        case 9: return t.signalSent || (B && B.holdingSync !== 1 && this.actionLog.some((l) => l.opId === "bravo" && l.type === "wait_signal1") && this.missionState !== "planning" && t.sawWait);
+        case 10: return this.enemies.length > 0 && this.enemies.every((e) => !e.alive);
+      }
+      return false;
+    }
+
+    _tutNudge(msg) {
+      if (!this.tutorial) return;
+      this.tutorial.nudge = msg;
+      this.tutorial.nudgeUntil = performance.now() + 3200;
+    }
+
+    _tickTutorial() {
+      const t = this.tutorial;
+      if (!t || !t.active || t.done) return;
+      const A = this.getOp("alpha"), B = this.getOp("bravo");
+      if (B && B.holdingSync === 1) t.sawWait = true;
+      // Undo / cleared paths: fall back to the step that rebuilds what is missing
+      if (this.paused && t.step >= 3 && t.step <= 7) {
+        let back = t.step;
+        if (t.step >= 3 && !(A && A.path.length >= 2)) back = Math.min(back, 2);
+        else if (t.step >= 4 && this._tutPins(A).length < 1) back = Math.min(back, 3);
+        else if (t.step >= 5 && !this._tutSatisfied(4)) back = Math.min(back, 4);
+        if (t.step >= 6 && !(B && B.path.length >= 2 && this._tutNearDoor(B, "td2", 130))) back = Math.min(back, 5);
+        else if (t.step >= 6 && this._tutPins(B).length < 1) back = Math.min(back, 5);
+        else if (t.step >= 7 && !this._tutSatisfied(6)) back = Math.min(back, 6);
+        if (back < t.step) { t.step = back; this._tutNudge("No problem. Let's redo this step."); }
+      }
+
+      // Gentle nudges for off-script actions
+      if (t.step >= 2 && t.step <= 4 && B && B.path.length > 0 && !(A && A.path.length)) this._tutNudge("Start with Alpha first. Tap UNDO if you need to.");
+      if (t.step === 2 && A && A.path.length >= 2 && !this._tutNearDoor(A, "td1", 130) && !this.drawingOpId) this._tutNudge("End Alpha's path at the wooden front door.");
+      if (t.step === 5 && B && B.path.length >= 2 && !this._tutNearDoor(B, "td2", 130) && !this.drawingOpId) this._tutNudge("End Bravo's path at the steel door on the right.");
+
+      // Advance through satisfied steps (never past step 0 without gesture/Next)
+      let guard = 0;
+      while (t.step <= 10 && this._tutSatisfied(t.step) && guard++ < 12) {
+        if (t.step === 9 && !t.signalSent && !(B && t.sawWait && B.holdingSync !== 1)) break;
+        t.step++;
+        t.nudge = "";
+        window.SoundFX.uiClick();
+        if (t.step === 9) {
+          // If Bravo never waits (e.g. signal pin placed after C4), skip the signal step once targets fall
+        }
+      }
+      if (t.step === 9 && B && !t.sawWait && this.enemies.every((e) => !e.alive)) t.step = 10;
+      if (t.step === 10 && this._tutSatisfied(10)) { this._finishTutorial(); return; }
+      if (t.step === 9 && !t.sawWait && B && !this.paused && this.enemies.every((e) => !e.alive)) { this._finishTutorial(); return; }
+      this._renderTutorial();
+    }
+
+    _finishTutorial() {
+      const t = this.tutorial;
+      if (!t || t.done) return;
+      t.done = true;
+      t.active = false;
+      this._tutSetFlag("bm_tutorial_done_v8");
+      this.paused = true;
+      document.getElementById("tut-layer").classList.add("hidden");
+      document.getElementById("result-modal").classList.add("hidden");
+      setTimeout(() => {
+        if (this.tutorial === t) document.getElementById("tut-complete").classList.remove("hidden");
+      }, 700);
+    }
+
+    _tutWorldRect(wx, wy, rWorld) {
+      const p = this.worldToScreen(wx, wy);
+      const S = this.view.fitScale * this.cam.zoom;
+      const r = Math.max(26, rWorld * S);
+      return { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 };
+    }
+
+    _tutElRect(sel, pad = 8) {
+      const el = document.querySelector(sel);
+      if (!el || el.classList.contains("hidden") || el.offsetParent === null) return null;
+      const st = document.getElementById("stage").getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) return null;
+      return { x: r.left - st.left - pad, y: r.top - st.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
+    }
+
+    _tutHighlight() {
+      const t = this.tutorial;
+      const A = this.getOp("alpha"), B = this.getOp("bravo");
+      const step = t.step;
+      const pinEditFor = (op) => this.editingPin && op && this.editingPin.opId === op.id;
+      if (step === 0) return this._tutWorldRect(620, 330, 70);
+      if (step === 1) return this._tutElRect('.op-chip[data-op="alpha"]', 6) || (A && this._tutWorldRect(A.x, A.y, 30));
+      if (step === 2) { const c = this._tutDoorCenter("td1"); return this._tutWorldRect(c.x, c.y + 26, 40); }
+      if (step === 3) {
+        if (A && A.path.length) { const c = this._tutDoorCenter("td1"); let best = A.path[0], bd = 1e9; for (const p of A.path) { const d = dist(p.x, p.y, c.x, c.y + 60); if (d < bd) { bd = d; best = p; } } return this._tutWorldRect(best.x, best.y, 26); }
+        return null;
+      }
+      if (step === 4) {
+        if (this.activeTool === "flash") return this._tutWorldRect(500, 300, 60);
+        if (pinEditFor(A) || this.trayOpen) return this._tutElRect('.gear-sq[data-gear="flash"]', 5);
+        const pins = this._tutPins(A);
+        if (pins.length) return this._tutWorldRect(pins[0].p.x, pins[0].p.y, 26);
+        return null;
+      }
+      if (step === 5) {
+        if (!B || B.path.length < 2 || !this._tutNearDoor(B, "td2", 130)) { const c = this._tutDoorCenter("td2"); return this._tutWorldRect(c.x, c.y + 26, 40); }
+        const c = this._tutDoorCenter("td2"); let best = B.path[0], bd = 1e9; for (const p of B.path) { const d = dist(p.x, p.y, c.x, c.y + 60); if (d < bd) { bd = d; best = p; } }
+        return this._tutWorldRect(best.x, best.y, 26);
+      }
+      if (step === 6) {
+        if (this.activeTool === "c4") { const c = this._tutDoorCenter("td2"); return this._tutWorldRect(c.x, c.y, 36); }
+        if (pinEditFor(B) || (this.trayOpen && this.selectedOpId === "bravo")) return this._tutElRect('.gear-sq[data-gear="c4"]', 5);
+        const pins = this._tutPins(B);
+        if (pins.length) return this._tutWorldRect(pins[pins.length - 1].p.x, pins[pins.length - 1].p.y, 26);
+        return null;
+      }
+      if (step === 7) {
+        if (pinEditFor(B) && !(B.path[this.editingPin.wpIndex].action && B.path[this.editingPin.wpIndex].action.type === "c4")) return this._tutElRect('.gear-sq[data-gear="wait_signal1"]', 5);
+        if (B && B.path.length) {
+          // Suggest a spot on Bravo's path before the C4 pin
+          const c4i = B.path.findIndex((p) => p.action && p.action.type === "c4");
+          const idx = c4i > 1 ? Math.floor(c4i / 2) : Math.max(0, Math.floor(B.path.length / 2));
+          const p = B.path[idx];
+          return this._tutWorldRect(p.x, p.y, 26);
+        }
+        return null;
+      }
+      if (step === 8) return this._tutElRect("#btn-play", 6);
+      if (step === 9) return this._tutElRect("#btn-exec-1", 8);
+      return null;
+    }
+
+    _renderTutorial() {
+      const t = this.tutorial;
+      if (!t || !t.active) return;
+      const steps = this._tutSteps();
+      const i = Math.min(t.step, steps.length - 1);
+      const s = steps[i];
+      document.getElementById("tut-step-label").textContent = "Step " + (i + 1) + " of " + steps.length;
+      let text = s.text;
+      if (i === 4 && this.activeTool === "flash") text = "Now tap inside the room to throw the flashbang.";
+      if (i === 6 && this.activeTool === "c4") text = "Now tap the steel door to place the C4.";
+      if (i === 9 && !(this.getOp("bravo") && this.getOp("bravo").holdingSync === 1)) text = "Wait for Bravo to reach his Signal pin…";
+      const txtEl = document.getElementById("tut-text");
+      if (txtEl.textContent !== text) txtEl.textContent = text;
+      document.getElementById("tut-next").classList.toggle("hidden", !s.next);
+      const nudge = document.getElementById("tut-nudge");
+      const showNudge = t.nudge && performance.now() < t.nudgeUntil;
+      nudge.classList.toggle("hidden", !showNudge);
+      if (showNudge && nudge.textContent !== t.nudge) nudge.textContent = t.nudge;
+      const dots = document.getElementById("tut-dots");
+      if (dots.childElementCount !== steps.length) dots.innerHTML = steps.map(() => "<i></i>").join("");
+      [...dots.children].forEach((d, k) => { d.className = k === i ? "on" : k < i ? "done" : ""; });
+
+      const ring = document.getElementById("tut-ring");
+      const hl = this._tutHighlight();
+      if (hl) {
+        ring.classList.remove("hidden");
+        ring.style.left = hl.x + "px"; ring.style.top = hl.y + "px";
+        ring.style.width = hl.w + "px"; ring.style.height = hl.h + "px";
+      } else ring.classList.add("hidden");
+      this._placeTutorialCard(hl);
+    }
+
+    _placeTutorialCard(hl) {
+      const card = document.getElementById("tut-card");
+      const st = document.getElementById("stage").getBoundingClientRect();
+      const cw = card.offsetWidth || 330, ch = card.offsetHeight || 120;
+      const obstacles = [];
+      if (hl) obstacles.push({ x: hl.x - 10, y: hl.y - 10, w: hl.w + 20, h: hl.h + 20 });
+      if (this.paused && this.tutorial && this.tutorial.step >= 2 && this.tutorial.step <= 7) {
+        for (const op of this.operators) {
+          const pts = [{ x: op.x, y: op.y }, ...op.path];
+          for (const q of pts) { const r = this._tutWorldRect(q.x, q.y, 22); obstacles.push({ ...r, soft: true }); }
+          for (const q of op.path) if (q.action && q.action.target) obstacles.push({ ...this._tutWorldRect(q.action.target.x, q.action.target.y, 22), soft: true });
+        }
+        for (const id of ["td1", "td2"]) { const c = this._tutDoorCenter(id); obstacles.push({ ...this._tutWorldRect(c.x, c.y, 30), soft: true }); }
+      }
+      for (const sel of ["#top-bar", "#gear-bar", "#operator-cards", "#plan-actions", "#gocode-bar", "#cam-controls", "#arm-hint"]) {
+        const r = this._tutElRect(sel, 4);
+        if (r) obstacles.push(r);
+      }
+      const cands = [];
+      const xs = [8, (st.width - cw) / 2, st.width - cw - 8, st.width * 0.25 - cw / 2, st.width * 0.75 - cw / 2];
+      const ys = [46, st.height - ch - 8, (st.height - ch) / 2, 46 + (st.height - ch - 54) * 0.33, 46 + (st.height - ch - 54) * 0.66];
+      for (const x of xs) for (const y of ys) cands.push({ x: clamp(x, 8, Math.max(8, st.width - cw - 8)), y: clamp(y, 44, Math.max(44, st.height - ch - 8)) });
+      if (hl) {
+        cands.push({ x: hl.x + hl.w / 2 - cw / 2, y: hl.y - ch - 16 });
+        cands.push({ x: hl.x + hl.w / 2 - cw / 2, y: hl.y + hl.h + 16 });
+        cands.push({ x: hl.x - cw - 16, y: hl.y + hl.h / 2 - ch / 2 });
+        cands.push({ x: hl.x + hl.w + 16, y: hl.y + hl.h / 2 - ch / 2 });
+      }
+      let best = null, bestScore = Infinity;
+      for (const c0 of cands) {
+        const c = { x: clamp(c0.x, 8, Math.max(8, st.width - cw - 8)), y: clamp(c0.y, 44, Math.max(44, st.height - ch - 8)) };
+        let score = 0;
+        obstacles.forEach((o, k) => {
+          const ox = Math.max(0, Math.min(c.x + cw, o.x + o.w) - Math.max(c.x, o.x));
+          const oy = Math.max(0, Math.min(c.y + ch, o.y + o.h) - Math.max(c.y, o.y));
+          score += ox * oy * (k === 0 && hl ? 6 : o.soft ? 2.5 : 1);
+        });
+        if (score < bestScore - 1) { bestScore = score; best = c; }
+      }
+      if (best) { card.style.left = Math.round(best.x) + "px"; card.style.top = Math.round(best.y) + "px"; }
+    }
+
+    _drawTutorialHints(ctx) {
+      const t = this.tutorial;
+      if (!t || !t.active || !this.isTutorial) return;
+      const pulse = 0.55 + 0.35 * Math.sin(performance.now() * 0.005);
+      const ghost = (op, tx, ty, color) => {
+        if (!op) return;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(10, 17, 26, 0.9)"; ctx.lineWidth = 12; ctx.setLineDash([16, 12]);
+        ctx.beginPath(); ctx.moveTo(op.x, op.y);
+        ctx.quadraticCurveTo((op.x + tx) / 2, Math.max(op.y, ty) + 10, tx, ty);
+        ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(op.x, op.y);
+        ctx.quadraticCurveTo((op.x + tx) / 2, Math.max(op.y, ty) + 10, tx, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(tx, ty, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      if (t.step === 2) { const c = this._tutDoorCenter("td1"); ghost(this.getOp("alpha"), c.x, c.y + 34, "#ffd166"); }
+      if (t.step === 5) { const B = this.getOp("bravo"); if (!B || B.path.length < 2) { const c = this._tutDoorCenter("td2"); ghost(B, c.x, c.y + 34, "#ffd9a8"); } }
+      if (t.step === 4 && this.activeTool === "flash") {
+        ctx.save(); ctx.globalAlpha = pulse; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.arc(500, 300, 58, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      if (t.step === 6 && this.activeTool === "c4") {
+        const c = this._tutDoorCenter("td2");
+        ctx.save(); ctx.globalAlpha = pulse; ctx.strokeStyle = "#ff6a5a"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.arc(c.x, c.y, 40, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+    }
+    // ===================== END v8 INTERACTIVE TUTORIAL =====================
   }
+
+
 
   window.addEventListener("DOMContentLoaded", () => { new BlackwaterGame(); });
 })();
